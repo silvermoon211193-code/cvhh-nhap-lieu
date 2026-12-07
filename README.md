@@ -6,3 +6,7 @@ file bị sửa hoặc không đúng chữ ký sẽ bị từ chối.
 
 - `phienban.json` – số phiên bản hiện hành
 - `cvhh.json` – chương trình + chữ ký
+
+## Bản ổn định đang dùng
+
+**2.43** – chốt ngày 07/12/2026, dùng đến khi có yêu cầu mới. Commit 2070188.
