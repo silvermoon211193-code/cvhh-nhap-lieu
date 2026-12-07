@@ -140,7 +140,7 @@
   async function text(compName, v) {
     const comp = C(compName); if (!shown(comp)) return 'ô đang ẩn';
     const i = comp.querySelector('input,textarea'); if (!i || i.disabled) return 'ô khoá';
-    fireText(i, v); enter(i); await sleep(200); i.blur(); await sleep(300); mark(comp, '#f5c400'); return v === '' ? 'để trống' : 'đã điền ' + v;
+    fireText(i, v); enter(i); await sleep(120); i.blur(); await sleep(150); mark(comp, '#f5c400'); return v === '' ? 'để trống' : 'đã điền ' + v;
   }
   // Ô ngày giờ: điền rồi bấm Confirm trên bảng lịch
   async function dateText(compName, v) {
@@ -256,13 +256,17 @@
     }
     return pick(compName, label, query || (typeof muon === 'string' ? muon : ''), k); // dự phòng: cách cũ
   }
+  const rongMV = (v) => !v || (Array.isArray(v) ? !v.length : typeof v === 'object' ? !Object.keys(v).length : !String(v).trim());
   async function xoaDM(compName) {
     const comp = C(compName); if (!shown(comp)) return 'ẩn';
-    if (!curText(comp)) return 'để trống';
     const ci = vueComp(compName);
-    if (ci) { try { ci.vnode.props['onUpdate:modelValue'](ci.props.item && ci.props.item.multiple ? [] : {}); } catch (e) { } for (let i = 0; i < 8 && curText(C(compName)); i++) await sleep(70); }
-    if (curText(C(compName))) return clearSel(compName);
-    return 'để trống';
+    if (ci) {
+      if (rongMV(ci.props.modelValue)) return 'để trống';
+      try { ci.vnode.props['onUpdate:modelValue'](ci.props.item && ci.props.item.multiple ? [] : {}); } catch (e) { }
+      for (let i = 0; i < 8 && !rongMV((vueComp(compName) || ci).props.modelValue); i++) await sleep(70);
+      if (rongMV((vueComp(compName) || ci).props.modelValue)) return 'để trống';
+    }
+    return clearSel(compName);
   }
 
   // ---- KIỂM TRA LẠI thông tin phương tiện trên qlvr so với CSDL Tàu: Số ĐKHC, Tên phương tiện, Chủ phương tiện ----
