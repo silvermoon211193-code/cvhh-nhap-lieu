@@ -226,6 +226,45 @@
     // dự phòng: cách cũ (mở danh sách, có thể cần 1 cú bấm)
     return pick(compName, label, viTri, viTri + '-');
   }
+  // ---- Ô danh mục (Mục đích, Phân cấp, Công dụng, Đối tượng vận chuyển, Đơn vị): đặt THẲNG giá trị, không cần mở danh sách ----
+  const DM_CACHE = {};
+  async function dmTim(ci, khopFn) {
+    const it = (ci && ci.props && ci.props.item) || {}, col = it.collection; if (!col || !/^C_/.test(col)) return null;
+    const vx = window.vuejx; if (!vx || typeof vx.search !== 'function') return null;
+    if (!DM_CACHE[col]) {
+      try {
+        const r = await vx.search(col, ['TenMuc.raw', 'MaMuc.raw'], null, Array.isArray(it.condition) ? JSON.parse(JSON.stringify(it.condition)) : [], [], [{ 'MaMuc.keyword': 'asc' }], null, 40, null, 40, 40, undefined);
+        DM_CACHE[col] = ((r && r.dataResults) || []).map((x) => { const o = Object.assign({}, x._source); ['TrangThaiDuLieu', 'createdAt', 'site', 'modifiedAt'].forEach((k) => delete o[k]); o._id = o.id || x._id; if (!o.id) o.id = x._id; return o; }).filter((o) => o.TenMuc);
+      } catch (e) { return null; }
+    }
+    const ds = DM_CACHE[col].filter((o) => khopFn(o.TenMuc));
+    return ds.length === 1 ? ds[0] : null;
+  }
+  async function datDM(compName, label, muon, query) {
+    const comp = C(compName); if (!shown(comp)) return 'ô đang ẩn';
+    const k = typeof muon === 'function' ? muon : dungHet(muon);
+    if (k(curText(comp))) { comp.style.outline = ''; mark(comp, '#f5c400'); return 'đã đúng sẵn'; }
+    const ci = vueComp(compName), o = ci ? await dmTim(ci, k) : null;
+    if (o) {
+      try {
+        const v = () => { const x = JSON.parse(JSON.stringify(o)); return ci.props.item && ci.props.item.multiple ? [x] : x; };
+        ci.vnode.props['onUpdate:modelValue'](v());
+        if (typeof ci.vnode.props.onChange === 'function') { try { ci.vnode.props.onChange(v()); } catch (e) { } }
+      } catch (e) { }
+      for (let i = 0; i < 10 && !k(curText(C(compName))); i++) await sleep(80);
+      if (k(curText(C(compName)))) { mark(C(compName), '#f5c400'); return 'đã chọn: ' + o.TenMuc; }
+    }
+    return pick(compName, label, query || (typeof muon === 'string' ? muon : ''), k); // dự phòng: cách cũ
+  }
+  async function xoaDM(compName) {
+    const comp = C(compName); if (!shown(comp)) return 'ẩn';
+    if (!curText(comp)) return 'để trống';
+    const ci = vueComp(compName);
+    if (ci) { try { ci.vnode.props['onUpdate:modelValue'](ci.props.item && ci.props.item.multiple ? [] : {}); } catch (e) { } for (let i = 0; i < 8 && curText(C(compName)); i++) await sleep(70); }
+    if (curText(C(compName))) return clearSel(compName);
+    return 'để trống';
+  }
+
   // ---- KIỂM TRA LẠI thông tin phương tiện trên qlvr so với CSDL Tàu: Số ĐKHC, Tên phương tiện, Chủ phương tiện ----
   const CO_CHUNG_Q = ['doanhnghieptunhan', 'trachnhiemhuuhan', 'motthanhvien', 'congty', 'cophan', 'tnhh', 'mtv', 'cty', 'vantaithuy', 'vantaibien', 'vantai', 'vtt', 'thuongmai', 'dichvu', 'xaydung', 'dautu', 'phattrien', 'sanxuat', 'kinhdoanh', 'hoptacxa', 'htx', 'dntn', 'xuatnhapkhau', 'tm', 'dv', 'vt'];
   function coLoiQ(x) { let t = norm(x || '').replace(/[^a-z0-9]/g, ''); for (let l = 0; l < 3; l++) for (const w of CO_CHUNG_Q) if (t.startsWith(w)) t = t.slice(w.length); for (const w of CO_CHUNG_Q) if (w.length >= 5) t = t.split(w).join(''); return t; }
@@ -288,10 +327,10 @@
     else doTay('PhuongTienThuyNoiDia___TenPhuongTien', L, 'Tên phương tiện', '');
     if (d.chuPT) await run('Chủ phương tiện', () => text('PhuongTienThuyNoiDia___ChuPhuongTien___TenGoi', d.chuPT.trim()));
     const pc = phanCapQ(d.cap);
-    if (pc) await run('Phân cấp', () => pick('PhuongTienThuyNoiDia___PhanCapPhuongTien', 'Phân cấp phương tiện', pc.replace(/\s/g, ''), dungHet(pc)));
+    if (pc) await run('Phân cấp', () => datDM('PhuongTienThuyNoiDia___PhanCapPhuongTien', 'Phân cấp phương tiện', dungHet(pc), pc.replace(/\s/g, '')));
     else doTay('PhuongTienThuyNoiDia___PhanCapPhuongTien', L, 'Phân cấp', d.cap, 'qlvr chỉ có VR-SI / VR-SII / VR - SIII');
     const cdq = congDungQ(d.congDung, d.loaiPT);
-    if (cdq) await run('Công dụng (' + (d.congDung || d.loaiPT) + ')', () => pick('PhuongTienThuyNoiDia___CongDungPhuongTien', 'Công dụng phương tiện', cdq, dungHet(cdq)));
+    if (cdq) await run('Công dụng (' + (d.congDung || d.loaiPT) + ')', () => datDM('PhuongTienThuyNoiDia___CongDungPhuongTien', 'Công dụng phương tiện', dungHet(cdq), cdq));
     else doTay('PhuongTienThuyNoiDia___CongDungPhuongTien', L, 'Công dụng', d.congDung || d.loaiPT, 'không có loại tương ứng chắc chắn – KHÔNG tự chọn "Sà lan"');
     return { cdq, pc };
   }
@@ -303,7 +342,7 @@
       const c = C(ten); if (!c) continue;
       const dang = curText(c);
       if (!dang || norm(dang) === norm(nhan)) continue; // ô còn trống / đang chờ người làm bấm chọn -> không phải bị đổi
-      if (muon && !dungHet(muon)(dang)) { L.push('⚠️ ' + nhan + ' bị trang tự đổi thành "' + (dang || 'trống') + '" – chọn lại ' + muon + ': ' + await pick(ten, nhan, muon.replace(/\s/g, ''), dungHet(muon))); }
+      if (muon && !dungHet(muon)(dang)) { L.push('⚠️ ' + nhan + ' bị trang tự đổi thành "' + (dang || 'trống') + '" – chọn lại ' + muon + ': ' + await datDM(ten, nhan, dungHet(muon), muon.replace(/\s/g, ''))); }
       else if (!muon && /sà lan/i.test(dang)) { mark(c, '#e53935'); L.push('⚠️ ' + nhan + ' đang là "Sà lan" do trang tự điền – KIỂM TRA, chọn tay đúng công dụng'); }
     }
   }
@@ -354,7 +393,7 @@
     // B3. Bật/tắt Miễn vào – Miễn rời đúng theo chuyến
     await run('Miễn vào', () => setSwitch(0, vao));
     await run('Miễn rời', () => setSwitch(1, roi));
-    await run('Mục đích', () => pick('MucDichVao', 'Mục đích', 'Xếp dỡ', 'Xếp dỡ hàng hóa'));
+    await run('Mục đích', () => datDM('MucDichVao', 'Mục đích', dungHet('Xếp dỡ hàng hóa'), 'Xếp dỡ'));
     if (tauMoi) await thuyenTruong(d, L, run, vao, roi);
     if (kqMoi) await kiemLaiTauMoi(kqMoi, L);
     const viTri = (d.viTri || '').trim();
@@ -372,15 +411,15 @@
       if (d.tgVao) await run('Thời gian vào (theo CSDL)', () => dateText('CapPhepVao___ThoiGianVaoCangTu', tg(d.tgVao)));
       if (d.soTan) {
         // Chọn "Chở hàng khô" thì trang tự điền Đơn vị = Tấn
-        const donViCheck = async () => { await sleep(800); const r = await pick('CapPhepVao___DonVi', 'Đơn vị', 'Tấn', 'Tấn'); if (!/đã đúng sẵn|đã chọn/.test(r)) L.push('Đơn vị: ' + r); };
-        await run('Đối tượng vận chuyển', () => pick('CapPhepVao___LoaiHang', 'Đối tượng vận chuyển', 'Chở hàng khô', 'Chở hàng khô', donViCheck));
+        await run('Đối tượng vận chuyển', () => datDM('CapPhepVao___LoaiHang', 'Đối tượng vận chuyển', dungHet('Chở hàng khô'), 'Chở hàng khô'));
+        await sleep(300); { const r = await datDM('CapPhepVao___DonVi', 'Đơn vị', dungHet('Tấn'), 'Tấn'); if (!/đã đúng sẵn|đã chọn/.test(r)) L.push('Đơn vị: ' + r); }
         const dv = C('CapPhepVao___DonVi');
         if (dv && norm(curText(dv)).indexOf('tan') === 0) L.push('Đơn vị: Tấn');
         await run('Số lượng', () => text('CapPhepVao___SoLuongHang', num(d.soTan)));
         if (d.tenHang) await run('Thông tin hàng hóa', () => text('CapPhepVao___ThongTinHangHoa', d.tenHang.toUpperCase()));
       } else {
-        await run('Đối tượng vận chuyển', () => clearSel('CapPhepVao___LoaiHang'));
-        await run('Đơn vị', () => clearSel('CapPhepVao___DonVi'));
+        await run('Đối tượng vận chuyển', () => xoaDM('CapPhepVao___LoaiHang'));
+        await run('Đơn vị', () => xoaDM('CapPhepVao___DonVi'));
         await run('Số lượng', () => text('CapPhepVao___SoLuongHang', ''));
         await run('Thông tin hàng hóa', () => text('CapPhepVao___ThongTinHangHoa', ''));
       }
@@ -388,8 +427,8 @@
     if (roi && d.tgRoi) await run('Thời gian rời (theo CSDL)', () => dateText('CapPhepRoi___ThoiGianVaoCangDen', tg(d.tgRoi)));
     // Chuyến chỉ RỜI có hàng (rút lượng): hàng khai ở bên RỜI, chép từ CSDL
     if (roi && !vao && d.soTan) {
-      const dvR = async () => { await sleep(800); const r = await pick('CapPhepRoi___DonVi', 'Đơn vị (Rời)', 'Tấn', 'Tấn'); if (!/đã đúng sẵn|đã chọn/.test(r)) L.push('Đơn vị (Rời): ' + r); };
-      await run('Đối tượng vận chuyển (Rời)', () => pick('CapPhepRoi___LoaiHang', 'Đối tượng vận chuyển (Rời)', 'Chở hàng khô', 'Chở hàng khô', dvR));
+      await run('Đối tượng vận chuyển (Rời)', () => datDM('CapPhepRoi___LoaiHang', 'Đối tượng vận chuyển (Rời)', dungHet('Chở hàng khô'), 'Chở hàng khô'));
+      await sleep(300); { const r = await datDM('CapPhepRoi___DonVi', 'Đơn vị (Rời)', dungHet('Tấn'), 'Tấn'); if (!/đã đúng sẵn|đã chọn/.test(r)) L.push('Đơn vị (Rời): ' + r); }
       await run('Số lượng (Rời)', () => text('CapPhepRoi___SoLuongHang', num(d.soTan)));
       if (d.tenHang) await run('Thông tin hàng hóa (Rời)', () => text('CapPhepRoi___ThongTinHangHoa', d.tenHang.toUpperCase()));
     }
