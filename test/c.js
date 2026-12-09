@@ -2473,7 +2473,7 @@ rt = root(); if (!rt) return log(['Form đã đóng – mở lại tàu (③) r�
 if (vt.err) L.push('⚠️ ' + vt.err);
 else L.push('Vị trí hiện tại tàu mẹ ' + vt.ten + ' (' + (vt.src || 'trang Vị trí tàu') + '): ' + vt.khu + ' / ' + vt.vt);
 const nguon = NGUYEN && chipsCuoi.length < dsVao.length ? tabs[0] : last;
-const tabMoi = await taoLuotDDTu(nguon.textContent.trim(), /^điều động/i);
+const tabMoi = await taoLuotDDTu(nguon.textContent.trim(), /^điều động$/i);
 if (typeof tabMoi === 'string') return log(L.concat(['⚠️ ' + tabMoi + ' – bấm tay + → Điều động rồi bấm lại.']));
 rt = root();
 L.push('Tạo tab: ' + tabMoi.textContent.trim() + ' ✓');
@@ -2560,23 +2560,25 @@ const tabDangMo = (rt) => tabButtons(rt).find((b) => /contained/.test(b.classNam
 const tenTab = (b) => b.textContent.trim();
 const soLan = (t) => { const m = String(t).match(/(\d+)\s*$/); return m ? +m[1] : 0; };
 const itemsMenuLenh = () => [...document.querySelectorAll('[role=menuitem]')].filter((x) => x.offsetParent !== null && /^điều động lần\s*\d+$/i.test(x.textContent.trim()));
+const coMenuMo = () => document.querySelectorAll('.MuiMenu-root').length > 0;
 async function dongMenuLenh() {
-const it = itemsMenuLenh()[0]; if (!it) return;
-const ul = it.closest('[role=menu], ul') || it;
-ul.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true }));
-if (await waitFor(() => !itemsMenuLenh().length, 700, 50)) return;
-const bd = document.querySelector('.MuiPopover-root .MuiBackdrop-root, .MuiMenu-root .MuiBackdrop-root, .MuiBackdrop-root');
-if (bd) bd.click();
-await waitFor(() => !itemsMenuLenh().length, 700, 50);
+for (let k = 0; k < 3 && coMenuMo(); k++) {
+document.querySelectorAll('.MuiMenu-root .MuiBackdrop-root').forEach((b) => b.click());
+if (await waitFor(() => !coMenuMo(), 900, 50)) break;
+document.querySelectorAll('.MuiMenu-root ul, .MuiMenu-root [role=menu]').forEach((u) => u.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, which: 27, bubbles: true })));
+await waitFor(() => !coMenuMo(), 700, 50);
+}
 }
 async function moMenuLenh() {
 const rt = root(); if (!rt) return false;
 const t = tabButtons(rt); if (t.length < 3) return false;
 const nut = t[1]; if (/^cấp phép/i.test(tenTab(nut))) return false;
+if (coMenuMo()) await dongMenuLenh();
 nut.click();
 return !!(await waitFor(() => itemsMenuLenh().length > 0, 1200, 50));
 }
 async function dsLenhDD() {
+if (coMenuMo()) await dongMenuLenh();
 const rt = root(); if (!rt) return [];
 const ten = new Set(tabButtons(rt).map(tenTab).filter((x) => /^điều động lần/i.test(x)));
 if (await moMenuLenh()) { itemsMenuLenh().forEach((x) => ten.add(x.textContent.trim())); await dongMenuLenh(); }
@@ -2585,6 +2587,7 @@ return [...ten].sort((a, b) => soLan(a) - soLan(b));
 const dangChon = (ten) => { const r = root(); return !!(r && tabButtons(r).find((b) => tenTab(b) === ten && /contained/.test(b.className))); };
 async function moLenh(ten) {
 let rt = root(); if (!rt) return null;
+if (coMenuMo()) await dongMenuLenh();
 if (!/^điều động lần/i.test(ten)) { const b = tabButtons(rt).find((x) => tenTab(x) === ten); if (!b) return null; await clickTab(b); return tabButtons(root()).find((x) => tenTab(x) === ten) || b; }
 if (dangChon(ten)) return tabButtons(root()).find((x) => tenTab(x) === ten);
 const id0 = luotId(rt);
@@ -2605,7 +2608,7 @@ return tabButtons(root()).find((x) => tenTab(x) === ten) || null;
 }
 async function taoLuotDDTuVao() { return taoLuotDDTu(null); }
 async function taoLuotDDTu(tenNguon, menuRe) {
-menuRe = menuRe || /^điều động/i;
+menuRe = menuRe || /^điều động$/i;
 const laRoi = /rời/i.test(String(menuRe));
 let rt = root();
 const nguon = tenNguon ? await moLenh(tenNguon) : tabButtons(rt)[0];
@@ -2617,6 +2620,7 @@ if (luotId(rt) === 'ID:0') return 'tab ' + nguon.textContent.trim() + ' chưa L�
 const plus = timPlusTab(rt); if (!plus) return 'không thấy nút "+"';
 const n = tabButtons(rt).length, truoc = tabButtons(rt).map((b) => b.textContent.trim());
 const coMoi = () => { const r = root(); if (!r) return false; const t = tabButtons(r); return t.length > n || t.some((b) => !truoc.includes(b.textContent.trim())) || (luotId(r) === 'ID:0' && t.length >= n); };
+if (coMenuMo()) await dongMenuLenh();
 plus.click();
 const mi = await chonMenu(menuRe);
 if (!mi) { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true })); return 'nút "+" không mở menu ' + (laRoi ? 'Lượt rời' : 'Điều động'); }
