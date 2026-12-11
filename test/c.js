@@ -1,4 +1,4 @@
-(function(){var V='2.47.2';function goCu(ids){ids.forEach(function(i){var e=document.getElementById(i);if(e){e.style.display='none';e.remove();}});}if(location.hostname.indexOf('qlvr.vimawa')>=0){if(window.__cvhhQlvr&&window.__cvhhVQ!==V){goCu(['qv-panel','qv-btn']);window.__cvhhQlvr=false;}if(!window.__cvhhQlvr){
+(function(){var V='2.50.1';function goCu(ids){ids.forEach(function(i){var e=document.getElementById(i);if(e){e.style.display='none';e.remove();}});}if(location.hostname.indexOf('qlvr.vimawa')>=0){if(window.__cvhhQlvr&&window.__cvhhVQ!==V){goCu(['qv-panel','qv-btn']);window.__cvhhQlvr=false;}if(!window.__cvhhQlvr){
 (function () {
 'use strict';
 const CVHH_PUB = {"kty":"EC","x":"LnWgP6Gkwn2fn6nBmKf6TyegNZtITJhjzvIBkVtfX7k","y":"roDB0LzPozoTwnnY6oTbcjnegX4XxU_DFv-zyWqFuMc","crv":"P-256"};
@@ -219,7 +219,22 @@ if (typeof ci.vnode.props.onChange === 'function') { try { ci.vnode.props.onChan
 } catch (e) { }
 for (let i = 0; i < 10 && !dung(curText(C(compName))); i++) await sleep(80);
 if (!formDung()) { ghiFormGT(compName, o); await sleep(200); }
-if (dung(curText(C(compName))) && formDung()) { mark(C(compName), '#f5c400'); return 'đã điền thẳng: ' + o.TenGoi + (formGT(compName) !== undefined ? ' (đã ghi vào dữ liệu lưu)' : ''); }
+if (dung(curText(C(compName))) && formDung()) {
+let tc = '';
+try {
+const c2 = C(compName), inp = c2 && c2.querySelector('input');
+if (inp) {
+inp.blur(); await sleep(60); inp.focus(); inp.click();
+for (let i = 0; i < 7 && !searchBox(); i++) await sleep(100);
+if (searchBox() && ddBelongs(c2, true)) tc = await selectIn(c2, viTri, viTri + '-');
+else { closeDD(); await sleep(200); tc = 'không mở được danh sách'; }
+}
+} catch (e) { tc = 'lỗi ' + e.message; }
+if (!formDung()) ghiFormGT(compName, o);
+mark(C(compName), '#f5c400');
+if (!/^đã chọn/.test(tc)) return 'đã điền thẳng: ' + o.TenGoi + ' – ⚠️ chưa chọn qua danh sách (' + tc + '): bấm vào ô, chọn đúng ' + o.TenGoi.split('-')[0] + '-' + (o.TenGoi.split('-')[1] || '');
+return 'đã điền thẳng + chọn qua danh sách: ' + o.TenGoi;
+}
 }
 return pick(compName, label, viTri, viTri + '-');
 }
@@ -359,6 +374,7 @@ if (!tauMoi && norm(formDK).replace(/[\s-]/g, '') !== norm(d.soDK).replace(/[\s-
 L.push('⛔ Số đăng ký trên form (' + formDK + ') KHÁC tàu từ CSDL (' + d.soDK + '). Hãy Sao chép đúng tàu rồi bấm lại.'); return;
 }
 const vao = /vào/i.test(d.loai || ''), roi = /rời/i.test(d.loai || '');
+const gocTV = { Vao: !!giaTriO('CapPhepVao___ThuyenTruong'), Roi: !!giaTriO('CapPhepRoi___ThuyenTruong') };
 if (!vao && !roi) { L.push('⛔ Loại chuyến "' + d.loai + '" chưa hỗ trợ.'); return; }
 await run('Chủ hồ sơ', () => pick('ChuHoSo', 'Chủ hồ sơ', 'Cảng vụ Hàng hải Quảng Ninh', dungHet('Cảng vụ Hàng hải Quảng Ninh')));
 const kqMoi = tauMoi ? await fillTauMoi(d, L, run) : null;
@@ -387,9 +403,9 @@ if (tauMoi) await thuyenTruong(d, L, run, vao, roi);
 if (kqMoi) await kiemLaiTauMoi(kqMoi, L);
 const viTri = (d.viTri || '').trim();
 if (viTri) {
-const coGT = (n) => { const c = C(n); return !!(c && shown(c) && /\S/.test(String(curText(c) || '').replace(/^[^*]*\*/, ''))); };
+const coGT = (n) => { const ci = vueComp(n), mv = ci && ci.props && ci.props.modelValue; return !!(mv && (mv.TenGoi || mv.MaDinhDanh)); };
 const rongVao = !coGT('CapPhepVao___VaoCang'), coRoiSan = coGT('CapPhepRoi___TuCang');
-const roiTruoc = roi && coRoiSan && rongVao;
+const roiTruoc = roi && ((gocTV.Roi && !gocTV.Vao) || (!gocTV.Roi && !gocTV.Vao && coRoiSan && rongVao));
 const buoc = { v: () => vao && run('Vào cảng, bến', () => datCang('CapPhepVao___VaoCang', 'Vào cảng, bến', viTri)), r: () => roi && run('Rời cảng', () => datCang('CapPhepRoi___TuCang', 'Rời cảng', viTri)) };
 const thuTu = roiTruoc ? ['r', 'v'] : ['v', 'r'];
 if (roiTruoc) L.push('ℹ️ Chuyến sao chép là RỜI → sửa điểm neo bên Rời trước, rồi mới sang Vào.');
@@ -451,7 +467,7 @@ const css = `#qv-btn{position:fixed;right:20px;bottom:20px;z-index:99999;backgro
 const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 const btn = document.createElement('button'); btn.id = 'qv-btn'; btn.textContent = '🚢 Điền từ CSDL'; btn.style.display = 'none'; document.body.appendChild(btn);
 const panel = document.createElement('div'); panel.id = 'qv-panel';
-panel.innerHTML = `<div class="hd"><div><div class="t">🚢 CVHH Nhập liệu</div><div class="s">qlvr · Khai báo miễn giảm TTHC · v2.47.2</div></div><span class="x" id="qv-x" title="Đóng">✕</span></div><div class="b">
+panel.innerHTML = `<div class="hd"><div><div class="t">🚢 CVHH Nhập liệu</div><div class="s">qlvr · Khai báo miễn giảm TTHC · v2.50.1</div></div><span class="x" id="qv-x" title="Đóng">✕</span></div><div class="b">
 <div class="sec">Dữ liệu chuyến từ CSDL Tàu</div>
 <textarea id="qv-txt" placeholder="Tự lấy sau khi bấm 📤 Chép sang qlvr trên csdltau"></textarea>
 <div><button id="qv-paste" style="background:#fff;color:#334155;border:1px solid #cbd5e1">Dán lại</button><button id="qv-go" style="background:#2e7d32">Điền vào form</button></div>
@@ -1337,7 +1353,7 @@ const TA = (k) => panel.querySelector('#cvhh-t-' + k);
 function buildPanel() {
 panel = document.createElement('div');
 panel.id = 'cvhh-panel';
-panel.innerHTML = `<div class="hd"><span class="t">CVHH Nhập liệu</span><span class="v">v2.47.2</span><span class="out" id="cvhh-thoat" title="Thoát tài khoản" style="display:none">Thoát</span><span class="x" id="cvhh-close" title="Đóng">✕</span></div>
+panel.innerHTML = `<div class="hd"><span class="t">CVHH Nhập liệu</span><span class="v">v2.50.1</span><span class="out" id="cvhh-thoat" title="Thoát tài khoản" style="display:none">Thoát</span><span class="x" id="cvhh-close" title="Đóng">✕</span></div>
 <div id="cvhh-lock" style="display:none">
 <div class="lk-t">🔒 Đăng nhập CVHH Nhập liệu</div>
 <div class="lk-m" id="cvhh-lock-msg"></div>
