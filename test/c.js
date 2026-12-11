@@ -1,4 +1,4 @@
-(function(){var V='2.45.1';function goCu(ids){ids.forEach(function(i){var e=document.getElementById(i);if(e){e.style.display='none';e.remove();}});}if(location.hostname.indexOf('qlvr.vimawa')>=0){if(window.__cvhhQlvr&&window.__cvhhVQ!==V){goCu(['qv-panel','qv-btn']);window.__cvhhQlvr=false;}if(!window.__cvhhQlvr){
+(function(){var V='2.46.1';function goCu(ids){ids.forEach(function(i){var e=document.getElementById(i);if(e){e.style.display='none';e.remove();}});}if(location.hostname.indexOf('qlvr.vimawa')>=0){if(window.__cvhhQlvr&&window.__cvhhVQ!==V){goCu(['qv-panel','qv-btn']);window.__cvhhQlvr=false;}if(!window.__cvhhQlvr){
 (function () {
 'use strict';
 const CVHH_PUB = {"kty":"EC","x":"LnWgP6Gkwn2fn6nBmKf6TyegNZtITJhjzvIBkVtfX7k","y":"roDB0LzPozoTwnnY6oTbcjnegX4XxU_DFv-zyWqFuMc","crv":"P-256"};
@@ -425,7 +425,7 @@ const css = `#qv-btn{position:fixed;right:20px;bottom:20px;z-index:99999;backgro
 const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 const btn = document.createElement('button'); btn.id = 'qv-btn'; btn.textContent = '🚢 Điền từ CSDL'; btn.style.display = 'none'; document.body.appendChild(btn);
 const panel = document.createElement('div'); panel.id = 'qv-panel';
-panel.innerHTML = `<div class="hd"><div><div class="t">🚢 CVHH Nhập liệu</div><div class="s">qlvr · Khai báo miễn giảm TTHC · v2.45.1</div></div><span class="x" id="qv-x" title="Đóng">✕</span></div><div class="b">
+panel.innerHTML = `<div class="hd"><div><div class="t">🚢 CVHH Nhập liệu</div><div class="s">qlvr · Khai báo miễn giảm TTHC · v2.46.1</div></div><span class="x" id="qv-x" title="Đóng">✕</span></div><div class="b">
 <div class="sec">Dữ liệu chuyến từ CSDL Tàu</div>
 <textarea id="qv-txt" placeholder="Tự lấy sau khi bấm 📤 Chép sang qlvr trên csdltau"></textarea>
 <div><button id="qv-paste" style="background:#fff;color:#334155;border:1px solid #cbd5e1">Dán lại</button><button id="qv-go" style="background:#2e7d32">Điền vào form</button></div>
@@ -1311,7 +1311,7 @@ const TA = (k) => panel.querySelector('#cvhh-t-' + k);
 function buildPanel() {
 panel = document.createElement('div');
 panel.id = 'cvhh-panel';
-panel.innerHTML = `<div class="hd"><span class="t">CVHH Nhập liệu</span><span class="v">v2.45.1</span><span class="out" id="cvhh-thoat" title="Thoát tài khoản" style="display:none">Thoát</span><span class="x" id="cvhh-close" title="Đóng">✕</span></div>
+panel.innerHTML = `<div class="hd"><span class="t">CVHH Nhập liệu</span><span class="v">v2.46.1</span><span class="out" id="cvhh-thoat" title="Thoát tài khoản" style="display:none">Thoát</span><span class="x" id="cvhh-close" title="Đóng">✕</span></div>
 <div id="cvhh-lock" style="display:none">
 <div class="lk-t">🔒 Đăng nhập CVHH Nhập liệu</div>
 <div class="lk-m" id="cvhh-lock-msg"></div>
@@ -2011,14 +2011,55 @@ async function doFindRL() {
 const d = getData(); if (!d.soDK) return log(['Chưa có Số ĐKHC.']);
 if (root()) return log(['Form đang mở. Nếu đúng tàu ' + d.soDK + ' thì bấm ④; nếu không, THOÁT form rồi bấm ③.']);
 const f = listFilter(); if (!f) return log(['Không thấy ô "Số ĐKHC/Tên phương tiện" – mở màn hình danh sách Phương tiện thủy nội địa (Chưa kết thúc).']);
-f.focus(); setVal(f, d.soDK); f.dispatchEvent(new Event('change', { bubbles: true }));
 const btnTK = [...document.querySelectorAll('button')].find((b) => /tìm kiếm/i.test(b.textContent) && b.offsetParent !== null && !b.closest('#cvhh-panel'));
-const key = norm(d.soDK).replace(/[^a-z0-9]/g, '');
-const coDong = () => [...document.querySelectorAll('.InovuaReactDataGrid__row')].some((r) => r.offsetParent !== null && norm(r.textContent).replace(/[^a-z0-9]/g, '').indexOf(key) >= 0);
+const gridRows = () => [...document.querySelectorAll('.InovuaReactDataGrid__row')].filter((r) => r.offsetParent !== null && !r.closest('#cvhh-panel'));
+const sig = () => gridRows().map((r) => r.textContent).join('|') + (/Không có bản ghi/i.test(document.body.innerText) ? '#rong' : '');
+async function timTheo(kw) {
+const truoc = sig();
+f.focus(); setVal(f, kw); f.dispatchEvent(new Event('change', { bubbles: true }));
 if (btnTK) btnTK.click();
-await sleep(400); await waitFor(coDong, 3000, 100); await sleep(150);
-const rows = [...document.querySelectorAll('.InovuaReactDataGrid__row, [role=row], tr')].filter((r) => r.offsetParent !== null && !r.closest('#cvhh-panel') && norm(r.textContent).replace(/[^a-z0-9]/g, '').indexOf(key) >= 0);
-if (rows.length !== 1) return log(['Tìm thấy ' + rows.length + ' dòng có ' + d.soDK + '. ' + (rows.length ? 'Nhấp đúp đúng dòng đang làm hàng rồi bấm ④.' : 'Kiểm tra lại số ĐKHC / khu vực / "Chưa kết thúc".')]);
+await sleep(350);
+await waitFor(() => sig() !== truoc || (!gridRows().length && /Không có bản ghi/i.test(document.body.innerText) && sig().indexOf('#rong') >= 0), 3500, 100);
+await sleep(250);
+return gridRows();
+}
+const dkCuaDong = (r) => { const c = [...r.querySelectorAll('.InovuaReactDataGrid__cell')].map((x) => x.textContent.trim()).find((t) => /^[A-Za-zĐđ]{1,3}[\s-]?\d{3,5}$/.test(t)); return c || ''; };
+const khoa = (x) => norm(x).replace(/[^a-z0-9]/g, '');
+const key = khoa(d.soDK);
+const dongKhop = (rs) => rs.filter((r) => khoa(r.textContent).indexOf(key) >= 0);
+let rows = dongKhop(await timTheo(d.soDK));
+let ghiChuKhop = '';
+if (!rows.length) {
+const so = (String(d.soDK).match(/\d{3,}/g) || []).pop();
+if (so) {
+const cands = (await timTheo(so)).map((r) => ({ r, dk: dkCuaDong(r) })).filter((c) => c.dk && khoa(c.dk).replace(/^[a-z]+/, '') === so);
+const tienTo = (x) => khoa(x).replace(/\d+$/, '');
+const gan = (a, b) => {
+if (a === b) return true; if (Math.abs(a.length - b.length) > 1) return false;
+let k = 0; while (k < a.length && k < b.length && a[k] === b[k]) k++;
+return a.slice(k + 1) === b.slice(k + 1) || a.slice(k) === b.slice(k + 1) || a.slice(k + 1) === b.slice(k);
+};
+const tt = tienTo(d.soDK), tot = cands.filter((c) => gan(tienTo(c.dk), tt));
+if (cands.length === 1 && tot.length === 1) { rows = [tot[0].r]; ghiChuKhop = 'CSDL ghi ' + tot[0].dk + ' (tin nhắn ghi ' + d.soDK + ') – đã chọn theo số ' + so + '. Kiểm tra đúng tàu; nếu CSDL ghi sai thì sửa Số ĐKHC.'; }
+else if (cands.length) return log(['Không có ' + d.soDK + ' nhưng CSDL có ' + cands.length + ' tàu số ' + so + ': ' + cands.map((c) => c.dk + ' – ' + (c.r.textContent.replace(c.dk, '').slice(0, 60))).join(' | ') + '.', 'Nhấp đúp đúng dòng rồi bấm ④ (hoặc sửa số ĐKHC trong tin nhắn cho đúng CSDL).']);
+}
+}
+if (rows.length !== 1) {
+if (!rows.length) {
+const rd = [...document.querySelectorAll('input[type=radio]')].find((r) => /kết thúc/i.test((r.closest('label') || r.parentElement || {}).textContent || '') && !/chưa/i.test((r.closest('label') || r.parentElement || {}).textContent || ''));
+const rdChua = [...document.querySelectorAll('input[type=radio]')].find((r) => /chưa kết thúc/i.test((r.closest('label') || r.parentElement || {}).textContent || ''));
+let ket = '';
+if (rd && rdChua) {
+rd.click(); await sleep(300);
+const so = (String(d.soDK).match(/\d{3,}/g) || []).pop() || d.soDK;
+const kr = (await timTheo(so)).map((r) => dkCuaDong(r)).filter(Boolean);
+rdChua.click(); await sleep(300); await timTheo(d.soDK);
+if (kr.length) ket = ' Có ' + kr.length + ' bản ghi ĐÃ KẾT THÚC số ' + so + ' (' + [...new Set(kr)].join(', ') + ') – tàu có thể đã kết thúc lượt trước; hãy thêm lượt mới hoặc bỏ chọn "Chưa kết thúc".';
+}
+return log(['Tìm thấy 0 dòng có ' + d.soDK + ' (đã thử cả theo số).' + ket, 'Kiểm tra lại số ĐKHC / khu vực / "Chưa kết thúc".']);
+}
+return log(['Tìm thấy ' + rows.length + ' dòng có ' + d.soDK + '. Nhấp đúp đúng dòng đang làm hàng rồi bấm ④.']);
+}
 const cell = rows[0].querySelector('.InovuaReactDataGrid__cell__content, [role=cell], [role=gridcell], td') || rows[0];
 const cr = cell.getBoundingClientRect();
 const mo = { bubbles: true, cancelable: true, view: window, clientX: cr.left + 5, clientY: cr.top + 5 };
@@ -2032,7 +2073,7 @@ for (let i = 0; i < 15 && !root(); i++) await sleep(300);
 }
 if (!root()) return log(['Không tự mở được – nhấp đúp vào dòng ' + d.soDK + ' rồi bấm ④.']);
 const h = host(); if (panel.parentElement !== h) h.appendChild(panel);
-const L0 = ['Đã mở ' + d.soDK + '. Bấm ' + (d.dieuDong ? '⑤ Tạo điều động & điền.' : '④ Tạo lượt rời & điền.')];
+const L0 = [].concat(typeof ghiChuKhop === 'string' && ghiChuKhop ? ['⚠️ ' + ghiChuKhop] : [], ['Đã mở ' + d.soDK + '. Bấm ' + (d.dieuDong ? '⑤ Tạo điều động & điền.' : '④ Tạo lượt rời & điền.')]);
 log(L0.concat(['(đang kiểm tra vị trí tàu mẹ…)']));
 try { const w = await kiemTraTauMe(root()); log(L0.concat(w)); } catch (e) { log(L0); }
 }
