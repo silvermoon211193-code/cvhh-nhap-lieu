@@ -1,4 +1,4 @@
-(function(){var V='2.46.1';function goCu(ids){ids.forEach(function(i){var e=document.getElementById(i);if(e){e.style.display='none';e.remove();}});}if(location.hostname.indexOf('qlvr.vimawa')>=0){if(window.__cvhhQlvr&&window.__cvhhVQ!==V){goCu(['qv-panel','qv-btn']);window.__cvhhQlvr=false;}if(!window.__cvhhQlvr){
+(function(){var V='2.47.1';function goCu(ids){ids.forEach(function(i){var e=document.getElementById(i);if(e){e.style.display='none';e.remove();}});}if(location.hostname.indexOf('qlvr.vimawa')>=0){if(window.__cvhhQlvr&&window.__cvhhVQ!==V){goCu(['qv-panel','qv-btn']);window.__cvhhQlvr=false;}if(!window.__cvhhQlvr){
 (function () {
 'use strict';
 const CVHH_PUB = {"kty":"EC","x":"LnWgP6Gkwn2fn6nBmKf6TyegNZtITJhjzvIBkVtfX7k","y":"roDB0LzPozoTwnnY6oTbcjnegX4XxU_DFv-zyWqFuMc","crv":"P-256"};
@@ -374,8 +374,21 @@ if (tauMoi) await thuyenTruong(d, L, run, vao, roi);
 if (kqMoi) await kiemLaiTauMoi(kqMoi, L);
 const viTri = (d.viTri || '').trim();
 if (viTri) {
-if (vao) await run('Vào cảng, bến', () => datCang('CapPhepVao___VaoCang', 'Vào cảng, bến', viTri));
-if (roi) { if (vao) await sleep(250); await run('Rời cảng', () => datCang('CapPhepRoi___TuCang', 'Rời cảng', viTri)); }
+const coGT = (n) => { const c = C(n); return !!(c && shown(c) && /\S/.test(String(curText(c) || '').replace(/^[^*]*\*/, ''))); };
+const rongVao = !coGT('CapPhepVao___VaoCang'), coRoiSan = coGT('CapPhepRoi___TuCang');
+const roiTruoc = roi && coRoiSan && rongVao;
+const buoc = { v: () => vao && run('Vào cảng, bến', () => datCang('CapPhepVao___VaoCang', 'Vào cảng, bến', viTri)), r: () => roi && run('Rời cảng', () => datCang('CapPhepRoi___TuCang', 'Rời cảng', viTri)) };
+const thuTu = roiTruoc ? ['r', 'v'] : ['v', 'r'];
+if (roiTruoc) L.push('ℹ️ Chuyến sao chép là RỜI → sửa điểm neo bên Rời trước, rồi mới sang Vào.');
+for (const k of thuTu) { await buoc[k](); await sleep(250); }
+const dungO = (n) => norm(curText(C(n)) || '').replace(/\s/g, '').indexOf(norm(viTri).replace(/\s/g, '') + '-') >= 0;
+for (let lan = 0; lan < 2; lan++) {
+const sai = [vao && !dungO('CapPhepVao___VaoCang') ? 'v' : '', roi && !dungO('CapPhepRoi___TuCang') ? 'r' : ''].filter(Boolean);
+if (!sai.length) break;
+for (const k of sai) { await buoc[k](); await sleep(300); }
+}
+if (vao && !dungO('CapPhepVao___VaoCang')) L.push('⚠️ Vào cảng chưa đúng ' + viTri + ' – chọn tay.');
+if (roi && !dungO('CapPhepRoi___TuCang')) L.push('⚠️ Rời cảng chưa đúng ' + viTri + ' – chọn tay.');
 } else L.push('⚠️ Không có vị trí từ CSDL – chọn cảng tay.');
 if (vao) {
 if (d.tgVao) await run('Thời gian vào (theo CSDL)', () => dateText('CapPhepVao___ThoiGianVaoCangTu', tg(d.tgVao)));
@@ -425,7 +438,7 @@ const css = `#qv-btn{position:fixed;right:20px;bottom:20px;z-index:99999;backgro
 const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 const btn = document.createElement('button'); btn.id = 'qv-btn'; btn.textContent = '🚢 Điền từ CSDL'; btn.style.display = 'none'; document.body.appendChild(btn);
 const panel = document.createElement('div'); panel.id = 'qv-panel';
-panel.innerHTML = `<div class="hd"><div><div class="t">🚢 CVHH Nhập liệu</div><div class="s">qlvr · Khai báo miễn giảm TTHC · v2.46.1</div></div><span class="x" id="qv-x" title="Đóng">✕</span></div><div class="b">
+panel.innerHTML = `<div class="hd"><div><div class="t">🚢 CVHH Nhập liệu</div><div class="s">qlvr · Khai báo miễn giảm TTHC · v2.47.1</div></div><span class="x" id="qv-x" title="Đóng">✕</span></div><div class="b">
 <div class="sec">Dữ liệu chuyến từ CSDL Tàu</div>
 <textarea id="qv-txt" placeholder="Tự lấy sau khi bấm 📤 Chép sang qlvr trên csdltau"></textarea>
 <div><button id="qv-paste" style="background:#fff;color:#334155;border:1px solid #cbd5e1">Dán lại</button><button id="qv-go" style="background:#2e7d32">Điền vào form</button></div>
@@ -1311,7 +1324,7 @@ const TA = (k) => panel.querySelector('#cvhh-t-' + k);
 function buildPanel() {
 panel = document.createElement('div');
 panel.id = 'cvhh-panel';
-panel.innerHTML = `<div class="hd"><span class="t">CVHH Nhập liệu</span><span class="v">v2.46.1</span><span class="out" id="cvhh-thoat" title="Thoát tài khoản" style="display:none">Thoát</span><span class="x" id="cvhh-close" title="Đóng">✕</span></div>
+panel.innerHTML = `<div class="hd"><span class="t">CVHH Nhập liệu</span><span class="v">v2.47.1</span><span class="out" id="cvhh-thoat" title="Thoát tài khoản" style="display:none">Thoát</span><span class="x" id="cvhh-close" title="Đóng">✕</span></div>
 <div id="cvhh-lock" style="display:none">
 <div class="lk-t">🔒 Đăng nhập CVHH Nhập liệu</div>
 <div class="lk-m" id="cvhh-lock-msg"></div>
@@ -2028,23 +2041,37 @@ const khoa = (x) => norm(x).replace(/[^a-z0-9]/g, '');
 const key = khoa(d.soDK);
 const dongKhop = (rs) => rs.filter((r) => khoa(r.textContent).indexOf(key) >= 0);
 let rows = dongKhop(await timTheo(d.soDK));
+if (!rows.length) { await sleep(1200); rows = dongKhop(await timTheo(d.soDK)); }
 let ghiChuKhop = '';
 if (!rows.length) {
 const so = (String(d.soDK).match(/\d{3,}/g) || []).pop();
 if (so) {
 const cands = (await timTheo(so)).map((r) => ({ r, dk: dkCuaDong(r) })).filter((c) => c.dk && khoa(c.dk).replace(/^[a-z]+/, '') === so);
-const tienTo = (x) => khoa(x).replace(/\d+$/, '');
-const gan = (a, b) => {
-if (a === b) return true; if (Math.abs(a.length - b.length) > 1) return false;
-let k = 0; while (k < a.length && k < b.length && a[k] === b[k]) k++;
-return a.slice(k + 1) === b.slice(k + 1) || a.slice(k) === b.slice(k + 1) || a.slice(k + 1) === b.slice(k);
-};
-const tt = tienTo(d.soDK), tot = cands.filter((c) => gan(tienTo(c.dk), tt));
-if (cands.length === 1 && tot.length === 1) { rows = [tot[0].r]; ghiChuKhop = 'CSDL ghi ' + tot[0].dk + ' (tin nhắn ghi ' + d.soDK + ') – đã chọn theo số ' + so + '. Kiểm tra đúng tàu; nếu CSDL ghi sai thì sửa Số ĐKHC.'; }
+const dung = cands.filter((c) => khoa(c.dk) === key);
+if (dung.length === 1) { rows = [dung[0].r]; ghiChuKhop = 'Tìm theo "' + d.soDK + '" không ra, nhưng tìm theo số ' + so + ' thì thấy ' + dung[0].dk + ' – đã mở dòng này.'; }
 else if (cands.length) return log(['Không có ' + d.soDK + ' nhưng CSDL có ' + cands.length + ' tàu số ' + so + ': ' + cands.map((c) => c.dk + ' – ' + (c.r.textContent.replace(c.dk, '').slice(0, 60))).join(' | ') + '.', 'Nhấp đúp đúng dòng rồi bấm ④ (hoặc sửa số ĐKHC trong tin nhắn cho đúng CSDL).']);
 }
 }
 if (rows.length !== 1) {
+if (!rows.length) {
+const kvTen = { 4: 'Cẩm Phả – Cửa Đối' };
+const tim = [];
+for (let kv = 1; kv <= 9; kv++) {
+for (const kt of [false, true]) {
+try {
+const rs = await apiCall('Proc_TT_TauSong_Search', { PageIndex: 1, PageSize: 25, Ascending: true, SortBy: 0, MaKV: kv, LoaiTau: 3, KetThuc: kt, DoanLai: null, TenTau: d.soDK, TenCang: '', TuNgay: null, DenNgay: null, viewMode: 'search', TinhTong: false });
+((rs && rs.DataList) || []).filter((x) => khoa(x.HoHieu || '') === key).forEach((x) => tim.push({ kv, kt, id: x.MaChuyen, ten: x.TenTau }));
+} catch (e) { /* bỏ qua khu vực lỗi */ }
+}
+}
+if (tim.length) {
+const mo = tim.filter((x) => !x.kt), dong = tim.filter((x) => x.kt);
+return log(['⚠️ CSDL CÓ tàu ' + d.soDK + ' nhưng lưới không hiển thị trong bộ lọc hiện tại:'].concat(
+mo.map((x) => '• ' + x.ten + ' (ID ' + x.id + ') – CHƯA kết thúc – khu vực mã ' + x.kv + (kvTen[x.kv] ? ' (' + kvTen[x.kv] + ')' : '')),
+(mo.length ? [] : [...new Set(dong.map((x) => x.kv))].map((kv) => '• ' + dong.filter((x) => x.kv === kv).length + ' bản ghi ĐÃ KẾT THÚC ở khu vực mã ' + kv + ' (không có bản ghi nào đang mở – cần thêm lượt mới)')),
+['→ Chọn đúng "Khu vực" / "Chưa kết thúc" trên màn hình rồi bấm ③ lại; hoặc bấm TÌM KIẾM tay.']));
+}
+}
 if (!rows.length) {
 const rd = [...document.querySelectorAll('input[type=radio]')].find((r) => /kết thúc/i.test((r.closest('label') || r.parentElement || {}).textContent || '') && !/chưa/i.test((r.closest('label') || r.parentElement || {}).textContent || ''));
 const rdChua = [...document.querySelectorAll('input[type=radio]')].find((r) => /chưa kết thúc/i.test((r.closest('label') || r.parentElement || {}).textContent || ''));
