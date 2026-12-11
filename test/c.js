@@ -1,4 +1,4 @@
-(function(){var V='2.47.1';function goCu(ids){ids.forEach(function(i){var e=document.getElementById(i);if(e){e.style.display='none';e.remove();}});}if(location.hostname.indexOf('qlvr.vimawa')>=0){if(window.__cvhhQlvr&&window.__cvhhVQ!==V){goCu(['qv-panel','qv-btn']);window.__cvhhQlvr=false;}if(!window.__cvhhQlvr){
+(function(){var V='2.47.2';function goCu(ids){ids.forEach(function(i){var e=document.getElementById(i);if(e){e.style.display='none';e.remove();}});}if(location.hostname.indexOf('qlvr.vimawa')>=0){if(window.__cvhhQlvr&&window.__cvhhVQ!==V){goCu(['qv-panel','qv-btn']);window.__cvhhQlvr=false;}if(!window.__cvhhQlvr){
 (function () {
 'use strict';
 const CVHH_PUB = {"kty":"EC","x":"LnWgP6Gkwn2fn6nBmKf6TyegNZtITJhjzvIBkVtfX7k","y":"roDB0LzPozoTwnnY6oTbcjnegX4XxU_DFv-zyWqFuMc","crv":"P-256"};
@@ -194,10 +194,22 @@ const chon = qn.length === 1 ? qn[0] : ds.length === 1 ? ds[0] : null;
 if (chon) { cache[key] = chon; try { localStorage.setItem(LS_CANG, JSON.stringify(cache)); } catch (e) { } }
 return chon;
 }
+function dataFormRef(ci) { let p = ci; for (let i = 0; i < 20 && p; i++) { const ex = p.exposed; if (ex && ex.dataForm && ex.dataForm.value) return ex.dataForm; p = p.parent; } return null; }
+function formGT(compName) {
+const ci = vueComp(compName), df = ci && dataFormRef(ci); if (!df) return undefined;
+const m = compName.split('___'); const g = df.value[m[0]]; const o = g && g[m[1]];
+return (o && o.TenGoi) || '';
+}
+function ghiFormGT(compName, o) {
+const ci = vueComp(compName), df = ci && dataFormRef(ci); if (!df) return false;
+const m = compName.split('___'); try { if (!df.value[m[0]]) df.value[m[0]] = {}; df.value[m[0]][m[1]] = JSON.parse(JSON.stringify(o)); return true; } catch (e) { return false; }
+}
 async function datCang(compName, label, viTri) {
 const comp = C(compName); if (!shown(comp)) return 'ô đang ẩn';
-const dung = (t) => norm(t).replace(/\s/g, '').indexOf(norm(viTri).replace(/\s/g, '') + '-') === 0;
-if (dung(curText(comp))) { comp.style.outline = ''; mark(comp, '#f5c400'); return 'đã đúng sẵn'; }
+const kd = norm(viTri).replace(/\s/g, '') + '-';
+const dung = (t) => norm(t).replace(/\s/g, '').indexOf(kd) === 0;
+const formDung = () => { const g = formGT(compName); return g === undefined ? true : dung(g); };
+if (dung(curText(comp)) && formDung()) { comp.style.outline = ''; mark(comp, '#f5c400'); return 'đã đúng sẵn'; }
 const o = await timCang(viTri), ci = vueComp(compName);
 if (o && ci) {
 try {
@@ -206,7 +218,8 @@ ci.vnode.props['onUpdate:modelValue'](v());
 if (typeof ci.vnode.props.onChange === 'function') { try { ci.vnode.props.onChange(v()); } catch (e) { } }
 } catch (e) { }
 for (let i = 0; i < 10 && !dung(curText(C(compName))); i++) await sleep(80);
-if (dung(curText(C(compName)))) { mark(C(compName), '#f5c400'); return 'đã điền thẳng: ' + o.TenGoi; }
+if (!formDung()) { ghiFormGT(compName, o); await sleep(200); }
+if (dung(curText(C(compName))) && formDung()) { mark(C(compName), '#f5c400'); return 'đã điền thẳng: ' + o.TenGoi + (formGT(compName) !== undefined ? ' (đã ghi vào dữ liệu lưu)' : ''); }
 }
 return pick(compName, label, viTri, viTri + '-');
 }
@@ -381,7 +394,7 @@ const buoc = { v: () => vao && run('Vào cảng, bến', () => datCang('CapPhepV
 const thuTu = roiTruoc ? ['r', 'v'] : ['v', 'r'];
 if (roiTruoc) L.push('ℹ️ Chuyến sao chép là RỜI → sửa điểm neo bên Rời trước, rồi mới sang Vào.');
 for (const k of thuTu) { await buoc[k](); await sleep(250); }
-const dungO = (n) => norm(curText(C(n)) || '').replace(/\s/g, '').indexOf(norm(viTri).replace(/\s/g, '') + '-') >= 0;
+const dungO = (n) => { const kd = norm(viTri).replace(/\s/g, '') + '-', f = (t) => norm(t || '').replace(/\s/g, '').indexOf(kd) >= 0, g = formGT(n); return f(curText(C(n))) && (g === undefined || f(g)); };
 for (let lan = 0; lan < 2; lan++) {
 const sai = [vao && !dungO('CapPhepVao___VaoCang') ? 'v' : '', roi && !dungO('CapPhepRoi___TuCang') ? 'r' : ''].filter(Boolean);
 if (!sai.length) break;
@@ -438,7 +451,7 @@ const css = `#qv-btn{position:fixed;right:20px;bottom:20px;z-index:99999;backgro
 const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 const btn = document.createElement('button'); btn.id = 'qv-btn'; btn.textContent = '🚢 Điền từ CSDL'; btn.style.display = 'none'; document.body.appendChild(btn);
 const panel = document.createElement('div'); panel.id = 'qv-panel';
-panel.innerHTML = `<div class="hd"><div><div class="t">🚢 CVHH Nhập liệu</div><div class="s">qlvr · Khai báo miễn giảm TTHC · v2.47.1</div></div><span class="x" id="qv-x" title="Đóng">✕</span></div><div class="b">
+panel.innerHTML = `<div class="hd"><div><div class="t">🚢 CVHH Nhập liệu</div><div class="s">qlvr · Khai báo miễn giảm TTHC · v2.47.2</div></div><span class="x" id="qv-x" title="Đóng">✕</span></div><div class="b">
 <div class="sec">Dữ liệu chuyến từ CSDL Tàu</div>
 <textarea id="qv-txt" placeholder="Tự lấy sau khi bấm 📤 Chép sang qlvr trên csdltau"></textarea>
 <div><button id="qv-paste" style="background:#fff;color:#334155;border:1px solid #cbd5e1">Dán lại</button><button id="qv-go" style="background:#2e7d32">Điền vào form</button></div>
@@ -1324,7 +1337,7 @@ const TA = (k) => panel.querySelector('#cvhh-t-' + k);
 function buildPanel() {
 panel = document.createElement('div');
 panel.id = 'cvhh-panel';
-panel.innerHTML = `<div class="hd"><span class="t">CVHH Nhập liệu</span><span class="v">v2.47.1</span><span class="out" id="cvhh-thoat" title="Thoát tài khoản" style="display:none">Thoát</span><span class="x" id="cvhh-close" title="Đóng">✕</span></div>
+panel.innerHTML = `<div class="hd"><span class="t">CVHH Nhập liệu</span><span class="v">v2.47.2</span><span class="out" id="cvhh-thoat" title="Thoát tài khoản" style="display:none">Thoát</span><span class="x" id="cvhh-close" title="Đóng">✕</span></div>
 <div id="cvhh-lock" style="display:none">
 <div class="lk-t">🔒 Đăng nhập CVHH Nhập liệu</div>
 <div class="lk-m" id="cvhh-lock-msg"></div>
