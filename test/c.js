@@ -1,4 +1,4 @@
-(function(){var V='2.50.2';function goCu(ids){ids.forEach(function(i){var e=document.getElementById(i);if(e){e.style.display='none';e.remove();}});}if(location.hostname.indexOf('qlvr.vimawa')>=0){if(window.__cvhhQlvr&&window.__cvhhVQ!==V){goCu(['qv-panel','qv-btn']);window.__cvhhQlvr=false;}if(!window.__cvhhQlvr){
+(function(){var V='2.54.1';function goCu(ids){ids.forEach(function(i){var e=document.getElementById(i);if(e){e.style.display='none';e.remove();}});}if(location.hostname.indexOf('qlvr.vimawa')>=0){if(window.__cvhhQlvr&&window.__cvhhVQ!==V){goCu(['qv-panel','qv-btn']);window.__cvhhQlvr=false;}if(!window.__cvhhQlvr){
 (function () {
 'use strict';
 const CVHH_PUB = {"kty":"EC","x":"LnWgP6Gkwn2fn6nBmKf6TyegNZtITJhjzvIBkVtfX7k","y":"roDB0LzPozoTwnnY6oTbcjnegX4XxU_DFv-zyWqFuMc","crv":"P-256"};
@@ -88,9 +88,9 @@ function updNote() {
 const p = pending.filter((x) => !x.done);
 note(p.length ? '👉 Bấm 1 lần vào ô viền đỏ: ' + p.map((x) => '"' + x.label + '"').join(', ') + ' – script tự chọn ' + p.map((x) => x.query).join(', ') + '.' : '');
 }
-async function pick(compName, label, query, prefix, after) {
+async function pick(compName, label, query, prefix, after, force) {
 const comp = C(compName); if (!shown(comp)) return 'ô đang ẩn';
-if (khop(prefix)(curText(comp))) { comp.style.outline = ''; return 'đã đúng sẵn'; }
+if (!force && khop(prefix)(curText(comp))) { comp.style.outline = ''; return 'đã đúng sẵn'; }
 const inp = comp.querySelector('input');
 inp.blur(); await sleep(60); inp.focus(); inp.click();
 for (let i = 0; i < 7 && !searchBox(); i++) await sleep(100);
@@ -104,7 +104,7 @@ await sleep(400);
 const cc = C(compName);
 if (!cc) continue;
 if (cc.style.outline.indexOf('3px') < 0) mark(cc, '#e53935');
-if (khop(prefix)(curText(cc))) { job.done = true; mark(cc, '#f5c400'); break; }
+if (!force && khop(prefix)(curText(cc))) { job.done = true; mark(cc, '#f5c400'); break; }
 if (searchBox() && ddBelongs(cc, false)) {
 await selectIn(cc, query, prefix); window.__cvhhLastClick = null;
 await sleep(300);
@@ -235,8 +235,7 @@ else { closeDD(); await sleep(200); tc = 'không mở được danh sách'; }
 if (!formDung()) { if (!o) o = await timCang(viTri); if (o) { ghiFormGT(compName, o); ghi = ' (đã ghi vào dữ liệu lưu)'; } }
 if (dung(curText(C(compName))) && /^đã chọn/.test(tc)) { mark(C(compName), '#f5c400'); return 'đã chọn qua danh sách: ' + viTri + ghi; }
 if (!dung(curText(C(compName)))) return pick(compName, label, viTri, viTri + '-');
-mark(C(compName), '#f5c400');
-return 'đã điền ' + viTri + ghi + ' – ⚠️ chưa chọn qua danh sách (' + tc + '): bấm vào ô, chọn đúng ' + viTri;
+return (await pick(compName, label, viTri, viTri + '-', null, true)) + ghi;
 }
 const DM_CACHE = {};
 async function dmTim(ci, khopFn) {
@@ -370,13 +369,23 @@ const run = async (n, f) => { try { L.push(n + ': ' + (await f())); } catch (e) 
 const dkComp = C('PhuongTienThuyNoiDia___GiayDangKyPhuongTien___SoDangKy');
 const formDK = (dkComp && dkComp.querySelector('input') && dkComp.querySelector('input').value) || '';
 const tauMoi = !formDK.trim();
-if (!tauMoi && norm(formDK).replace(/[\s-]/g, '') !== norm(d.soDK).replace(/[\s-]/g, '')) {
-L.push('⛔ Số đăng ký trên form (' + formDK + ') KHÁC tàu từ CSDL (' + d.soDK + '). Hãy Sao chép đúng tàu rồi bấm lại.'); return;
+if (!tauMoi) {
+const fa = norm(formDK).replace(/[^a-z0-9]/g, ''), fb = norm(d.soDK).replace(/[^a-z0-9]/g, '');
+if (fa !== fb) {
+mark(dkComp, '#e53935');
+const bienThe = Math.min(fa.length, fb.length) >= 4 && (fa.endsWith(fb) || fb.endsWith(fa));
+if (!bienThe) { L.push('⛔ Số đăng ký trên form (' + formDK + ') KHÁC tàu từ CSDL (' + d.soDK + '). Hãy Sao chép đúng tàu rồi bấm lại.'); return; }
+L.push('⚠️ Số ĐKHC trên qlvr "' + formDK + '" ≠ CSDL "' + d.soDK + '" (ô viền ĐỎ) – đối chiếu, sửa theo CSDL nếu cần. Vẫn tiếp tục điền.');
+}
 }
 const vao = /vào/i.test(d.loai || ''), roi = /rời/i.test(d.loai || '');
 const gocTV = { Vao: !!giaTriO('CapPhepVao___ThuyenTruong'), Roi: !!giaTriO('CapPhepRoi___ThuyenTruong') };
 if (!vao && !roi) { L.push('⛔ Loại chuyến "' + d.loai + '" chưa hỗ trợ.'); return; }
-await run('Chủ hồ sơ', () => pick('ChuHoSo', 'Chủ hồ sơ', 'Cảng vụ Hàng hải Quảng Ninh', dungHet('Cảng vụ Hàng hải Quảng Ninh')));
+{
+const ch = C('ChuHoSo'), cht = ch ? String(curText(ch) || '').trim() : '';
+if (ch && !dungHet('Cảng vụ Hàng hải Quảng Ninh')(cht)) { mark(ch, '#e53935'); L.push('⚠️ Chủ hồ sơ là "' + (cht || 'trống') + '" ≠ Cảng vụ Hàng hải Quảng Ninh (ô viền ĐỎ) – đối chiếu, sửa nếu sai.'); }
+else if (ch) L.push('Chủ hồ sơ: đúng Cảng vụ Hàng hải Quảng Ninh');
+}
 const kqMoi = tauMoi ? await fillTauMoi(d, L, run) : null;
 await setSwitch(0, true); await setSwitch(1, true); await sleep(400);
 for (const side of ['Vao', 'Roi']) {
@@ -442,6 +451,14 @@ await sleep(300); { const r = await datDM('CapPhepRoi___DonVi', 'Đơn vị (R�
 await run('Số lượng (Rời)', () => text('CapPhepRoi___SoLuongHang', num(d.soTan)));
 if (d.tenHang) await run('Thông tin hàng hóa (Rời)', () => text('CapPhepRoi___ThongTinHangHoa', d.tenHang.toUpperCase()));
 }
+if (roi && !(d.soTan && !vao)) {
+const xs = [];
+xs.push('Đối tượng vận chuyển: ' + await xoaDM('CapPhepRoi___LoaiHang'));
+await sleep(200); xs.push('Đơn vị: ' + await xoaDM('CapPhepRoi___DonVi'));
+xs.push('Số lượng: ' + await text('CapPhepRoi___SoLuongHang', ''));
+xs.push('Thông tin hàng hóa: ' + await text('CapPhepRoi___ThongTinHangHoa', ''));
+L.push('Bên RỜI không hàng → xoá dữ liệu hàng chép từ chuyến cũ (' + xs.join(' · ') + ')');
+}
 for (let k = 0; k < 2; k++) {
 document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true }));
 closeDD(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); await sleep(300);
@@ -467,7 +484,7 @@ const css = `#qv-btn{position:fixed;right:20px;bottom:20px;z-index:99999;backgro
 const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 const btn = document.createElement('button'); btn.id = 'qv-btn'; btn.textContent = '🚢 Điền từ CSDL'; btn.style.display = 'none'; document.body.appendChild(btn);
 const panel = document.createElement('div'); panel.id = 'qv-panel';
-panel.innerHTML = `<div class="hd"><div><div class="t">🚢 CVHH Nhập liệu</div><div class="s">qlvr · Khai báo miễn giảm TTHC · v2.50.2</div></div><span class="x" id="qv-x" title="Đóng">✕</span></div><div class="b">
+panel.innerHTML = `<div class="hd"><div><div class="t">🚢 CVHH Nhập liệu</div><div class="s">qlvr · Khai báo miễn giảm TTHC · v2.54.1</div></div><span class="x" id="qv-x" title="Đóng">✕</span></div><div class="b">
 <div class="sec">Dữ liệu chuyến từ CSDL Tàu</div>
 <textarea id="qv-txt" placeholder="Tự lấy sau khi bấm 📤 Chép sang qlvr trên csdltau"></textarea>
 <div><button id="qv-paste" style="background:#fff;color:#334155;border:1px solid #cbd5e1">Dán lại</button><button id="qv-go" style="background:#2e7d32">Điền vào form</button></div>
@@ -903,10 +920,11 @@ if (p === 'ND') p = 'NĐ';
 if (p === 'HNA') p = 'HNa';
 r.soDK = p + '-' + m[2];
 }
-m = t.match(/(?:\d{0,2}\s*(?:s[àa]\s*lan|x[àa]\s*lan|sl|xl|phao)|đo[àa]n\s*lai|k[èe]m)\s*[:\-]?\s*((?:(?:[A-ZĐ]{1,3})[ \t]*[-.]?[ \t]*)?\d{3,5}(?:(?:[ \t]*(?:[\/,;&+]|và)[ \t]*|[ \t]+)(?:(?:[A-ZĐ]{1,3})[ \t]*[-.]?[ \t]*)?\d{3,5}(?![.,]\d))*)/i);
+m = t.match(/(?:\d{0,2}\s*(?:s[àa]\s*lan|x[àa]\s*lan|sl|xl|phao)|đo[àa]n\s*lai|k[èe]m)\s*[:\-]?\s*((?:(?:[A-ZĐ]{1,3})[ \t]*[-.]?[ \t]*)?\d{3,5}(?:(?:[ \t]*(?:[\/,;&+\-–~]|và|đến|tới)[ \t]*|[ \t]+)(?:(?:[A-ZĐ]{1,3})[ \t]*[-.]?[ \t]*)?\d{3,5}(?![.,]\d))*)/i);
 if (m && r.soDK) {
 const pre0 = r.soDK.split('-')[0];
-const ds = [...m[1].matchAll(/(?:([A-ZĐ]{1,3})\s*[-.]?\s*)?(\d{3,5})/gi)].map((x) => (x[1] ? x[1].toUpperCase() : pre0) + '-' + x[2]).filter((x) => x !== r.soDK);
+const mr = m[1].replace(/(\d{3,5})[ \t]*(?:-|–|~|đến|tới)[ \t]*(\d{3,5})/gi, (x, a, b) => { a = +a; b = +b; return (b > a && b - a <= 30) ? Array.from({ length: b - a + 1 }, (_, i) => a + i).join(',') : x; });
+const ds = [...mr.matchAll(/(?:([A-ZĐ]{1,3})\s*[-.]?\s*)?(\d{3,5})/gi)].map((x) => (x[1] ? x[1].toUpperCase() : pre0) + '-' + x[2]).filter((x) => x !== r.soDK);
 if (ds.length) r.doanLai = ds.join(', ');
 }
 const coLine = segs.find((l) => /^(c[ôo]ng\s*ty|c\.\s*ty|cty|dntn|htx|doanh nghi[eệ]p)/i.test(l));
@@ -1014,7 +1032,9 @@ const VT_CP_CHAT = '(?:(?:khu\\s*neo\\s+)?(?:con\\s*ong|h[òo]n\\s*(?:n[ée]t|[�
 const tuTrong2 = new RegExp('(?:^|\\s)t[ừu]\\s+' + VT_CP_CHAT + '(?![\\p{L}])', 'iu').test(t) && (dsTauMe(t).length > 0 || /\d\s*sl|s[àa]\s*lan|x[àa]\s*lan/i.test(t));
 const tuTrong = tuTrong2 || new RegExp('(?:^|\\s)t[ừu]\\s+' + VT_CP + '[^\\n]*?\\s(?:ra|sang|v[ềe]|đến|qua|c[ậa]p)\\s', 'i').test(t) ||
 new RegExp('(?:^|\\s)t[ừu]\\s+' + VT_CHUNG + '[^\\n]*?\\s(?:ra|sang|qua|c[ậa]p)\\s', 'i').test(t);
-if (mode === 'dd' || (!['moi', 'vao', 'roi', 'vr'].includes(mode) && !r.rutLuong && (tuTrong || /(chuy[eể]n\s+(t[ừu]|sang|ra|đi|qua|v[ềe]|neo|v[ịi]\s*tr[íi])|đi[eề]u\s*đ[ộo]ng|di\s*chuy[eể]n|shift(?:ing)?|ra\s+(ngo[àa]i\s+)?n[ée]t)/i.test(t)))) {
+const denM = /(?:^|\s)t[ừu]\s/i.test(t) ? null : new RegExp('(?:^|[\\s,.])(?:xin\\s+)?(?:v[ềe]|ra|sang|đi\\s+v[ềe])\\s+(?:khu\\s*neo\\s+|c[ầa]u\\s+|b[ếe]n\\s+)?(' + VT_CP_CHAT + ')(?![\\p{L}\\d])', 'iu').exec(t);
+const denTrong = !!denM && !/ph[ảa]i\s+r[ờo]i|r[ờo]i\s+c[ảa]ng/i.test(t);
+if (mode === 'dd' || (!['moi', 'vao', 'roi', 'vr'].includes(mode) && !r.rutLuong && (denTrong || tuTrong || /(chuy[eể]n\s+(t[ừu]|sang|ra|đi|qua|v[ềe]|neo|v[ịi]\s*tr[íi])|đi[eề]u\s*đ[ộo]ng|di\s*chuy[eể]n|shift(?:ing)?|ra\s+(ngo[àa]i\s+)?n[ée]t)/i.test(t)))) {
 r.dieuDong = 'Có';
 r.loai = 'Điều động';
 const tb = dsTauMe(t);
@@ -1029,6 +1049,13 @@ m = t.match(/h[àa]ng\s+([^\n,;]+?)(?=\s+(?:tàu|tầu|tb|từ|của|cho|cập|m
 if (m && !/^(kh[ôo]ng|ko|r[ỗo]ng)/i.test(m[1])) r.tenHang = m[1].trim().toUpperCase();
 delete r.tu; delete r.ve; delete r.ghiChu; delete r.mucDich; delete r.coHang;
 r.thoiGian = gioRutLuong();
+if (denTrong && denM && !cu && !r.tuViTri) {
+r.denViTri = denM[1].replace(/[\s.,;:]+$/, '').replace(/^c[ặậa]p\s*ti[êe]n$/i, 'Cặp Tiên');
+if (tb.length) r.capManCu = tb[0].ten.toUpperCase().replace(/[\s\-–.]+$/, '');
+delete r.capMan; r.mucDichDD = 'Chờ kế hoạch';
+const ht = t.match(/(?<![\p{L}\d])ht\s*[:=]?\s*(\d[\d.,]*)(?![\d.,]*\s*(?:h\b|giờ))/iu);
+if (ht && !r.soTan) { r.soTan = fixNumber(ht[1]); r.tenHang = 'THAN'; }
+}
 }
 if (r.tuViTri) r.tuViTri = r.tuViTri.replace(/[\s.,;:]+$/, '').replace(/^c[ặậa]p\s*ti[êe]n$/i, 'Cặp Tiên');
 if (r.tenHang) r.tenHang = chuanHang(r.tenHang);
@@ -1353,7 +1380,7 @@ const TA = (k) => panel.querySelector('#cvhh-t-' + k);
 function buildPanel() {
 panel = document.createElement('div');
 panel.id = 'cvhh-panel';
-panel.innerHTML = `<div class="hd"><span class="t">CVHH Nhập liệu</span><span class="v">v2.50.2</span><span class="out" id="cvhh-thoat" title="Thoát tài khoản" style="display:none">Thoát</span><span class="x" id="cvhh-close" title="Đóng">✕</span></div>
+panel.innerHTML = `<div class="hd"><span class="t">CVHH Nhập liệu</span><span class="v">v2.54.1</span><span class="out" id="cvhh-thoat" title="Thoát tài khoản" style="display:none">Thoát</span><span class="x" id="cvhh-close" title="Đóng">✕</span></div>
 <div id="cvhh-lock" style="display:none">
 <div class="lk-t">🔒 Đăng nhập CVHH Nhập liệu</div>
 <div class="lk-m" id="cvhh-lock-msg"></div>
@@ -2169,6 +2196,13 @@ if (e.dataset.cvhhPh === undefined) e.dataset.cvhhPh = e.placeholder || '';
 dau(boxEl(e), { style: { outline: '3px solid #8e24aa', outlineOffset: '-1px' } });
 dau(e, { style: { background: '#fff8c5' }, ph: ghi || e.placeholder });
 }
+async function dienGioDD(rt) {
+const e = field(rt, 'Thời gian rời', 'text'); if (!e) return 'không thấy ô';
+await setText(e, fmtTG(new Date()));
+dau(boxEl(e), { style: { outline: '3px solid #ef6c00', outlineOffset: '-1px' } });
+dau(e, { style: { background: '#ffe0b2' } });
+return 'giờ hiện tại (ô cam – sửa nếu có thay đổi)';
+}
 function tabButtons(rt) {
 return [...rt.querySelectorAll('button')].filter((b) => b.offsetParent !== null && /^(cấp phép (vào|rời|vào rời)|điều động lần|lần khác)/i.test(b.textContent.trim()))
 .sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left);
@@ -2248,6 +2282,7 @@ await run('Cập mạn', () => setSelect(field(rt, 'Cập mạn', 'select', 'las
 const tgr = gioRutLuong();
 await run('Thời gian rời (+1h10)', () => setText(field(rt, 'Thời gian rời', 'text'), tgr));
 await run('Ngày cấp phép', () => setText(field(rt, 'Ngày cấp phép', 'text'), tgr.split(' ')[1]));
+if (doanChips(rt).length >= 1) { const gcR = field(rt, 'Ghi chú GP rời', 'text'); if (gcR && gcR.value) await run('Ghi chú GP rời (đoàn: bỏ)', () => setText(gcR, '')); }
 const khongHang = !!d.khongHang || (!d.tenHang && !d.soTan && /(kh[ôo]ng|ko)\s*h[àa]ng|r[ỗo]ng/i.test(curTA().value || ''));
 const rowBtn = [...rt.querySelectorAll('button')].filter((b) => /^hàng (xếp|dỡ)$/i.test(b.textContent.trim()))[0];
 if (khongHang) {
@@ -2485,7 +2520,8 @@ for (const so of cap) if (!doanChips(root()).some((c) => soPhao(c.textContent) =
 rt = root();
 const tvMoi = tong ? String(tvChia(tong, caps.length, i)) : ((src && src.tv) || '');
 if (tvMoi && gv(rt, 'Số TV', 'text') !== tvMoi) await run('Số TV', () => setText(field(rt, 'Số TV', 'text'), tvMoi));
-for (const [lab, ghi] of [['Thời gian rời', 'hh:mm DD/MM/YYYY'], ['Số lệnh', 'Số lệnh ĐĐ'], ['Ngày cấp phép', 'hh:mm DD/MM/YYYY'], ['Ghi chú GP rời', 'Ghi chú GP rời']]) {
+await run('Thời gian rời', () => dienGioDD(rt)); rt = root();
+for (const [lab, ghi] of [['Số lệnh', 'Số lệnh ĐĐ'], ['Ngày cấp phép', 'hh:mm DD/MM/YYYY'], ['Ghi chú GP rời', 'Ghi chú GP rời']]) {
 const e = field(rt, lab, 'text');
 if (e) { if (e.value) await setText(e, ''); toTay(e, ghi); }
 }
@@ -2509,7 +2545,8 @@ const run = async (n, f) => { try { L.push(n + ': ' + (await f())); } catch (e) 
 const dkForm = gv(rt, 'Số ĐKHC', 'text');
 if (d.soDK && norm(dkForm).replace(/[^a-z0-9]/g, '') !== norm(d.soDK).replace(/[^a-z0-9]/g, '')) return log(['⛔ Form đang mở là ' + dkForm + ', không phải ' + d.soDK + '.']);
 try { L.push(...doiChieuCSDL(rt, d)); } catch (e) { }
-let vtP = d.capMan ? layViTri(d.capMan) : null;
+const denTP = d.denViTri || '';
+let vtP = denTP ? Promise.resolve({ ten: denTP, khu: denTP, vt: '', src: 'tin nhắn', den: true }) : (d.capMan ? layViTri(d.capMan) : null);
 let NGUYEN = false, dsVao = [], tongVao = 0;
 {
 const t0 = tabButtons(rt)[0];
@@ -2562,13 +2599,16 @@ L.push('   Lượt này đi: ' + doan.giu.join(' + ') + ' · Số TV ' + doan.tv
 await clickTab(last); rt = root();
 }
 if (d.capManCu && capCu && k(d.capManCu) !== k(capCu)) L.push('⚠️ Tin nhắn ghi chuyển từ ' + d.capManCu + ' nhưng tab cuối cập mạn ' + capCu + ' – KIỂM TRA LẠI.');
-if (!d.capMan && (doan || NGUYEN) && capCu) { d.capMan = capCu; L.push('Tàu mẹ (theo tab cuối): ' + capCu); }
+if (!d.capMan && !denTP && (doan || NGUYEN) && capCu) { d.capMan = capCu; L.push('Tàu mẹ (theo tab cuối): ' + capCu); }
 if (!vtP) vtP = d.capMan ? layViTri(d.capMan) : Promise.resolve({ err: 'tin nhắn không có tàu biển mới – chọn Đến cầu / Vị trí đến bằng tay' });
 const vt = await vtP;
 if (vt.stop) return;
 rt = root(); if (!rt) return log(['Form đã đóng – mở lại tàu (③) rồi bấm ⑤.']);
 if (vt.err) L.push('⚠️ ' + vt.err);
+else if (vt.den) L.push('Đích điều động (theo tin): ' + vt.khu + ' · không cập mạn tàu nào · Mục đích Chờ kế hoạch');
 else L.push('Vị trí hiện tại tàu mẹ ' + vt.ten + ' (' + (vt.src || 'trang Vị trí tàu') + '): ' + vt.khu + ' / ' + vt.vt);
+let vCu = null;
+if (d.capManCu && denTP) { try { vCu = await layViTri(d.capManCu); rt = root(); } catch (e) { vCu = { err: e.message }; } if (vCu && vCu.err) { L.push('Vị trí ' + d.capManCu + ': ' + vCu.err + ' (dùng vị trí tab cuối)'); vCu = null; } }
 const nguon = NGUYEN && chipsCuoi.length < dsVao.length ? tabs[0] : last;
 const tabMoi = await taoLuotDDTu(nguon.textContent.trim(), /^điều động$/i);
 if (typeof tabMoi === 'string') return log(L.concat(['⚠️ ' + tabMoi + ' – bấm tay + → Điều động rồi bấm lại.']));
@@ -2576,25 +2616,29 @@ rt = root();
 L.push('Tạo tab: ' + tabMoi.textContent.trim() + ' ✓');
 await run('Loại chuyến', () => setRadio(rt, 'Điều động')); await sleep(500); rt = root();
 let khuR = khu, viTriR = viTri;
+if (vCu && vCu.vt) { if (k(vCu.vt) !== k(viTri)) { khuR = vCu.khu; viTriR = vCu.vt; L.push('⚠️ ' + d.capManCu + ' hiện ở ' + vCu.khu + ' / ' + vCu.vt + ' (tab cuối ghi ' + (khu || '?') + ' / ' + (viTri || '?') + ') → Rời cầu theo vị trí hiện tại. KIỂM TRA.'); } else L.push('✓ ' + d.capManCu + ' vẫn ở ' + vCu.khu + ' / ' + vCu.vt + ' → Rời cầu/Vị trí'); }
 if (khuR) await run('Rời cầu/Khu neo', () => setSelect(field(rt, 'Rời cầu', 'select'), khuR));
 await sleep(400);
 if (viTriR) await run('Vị trí (rời)', () => setSelect(field(rt, 'Vị trí (', 'select') || field(rt, 'Vị trí', 'select'), viTriR));
 await sleep(300);
 if (!vt.err) {
 await run('Đến cầu/Khu neo', () => setSelect(field(rt, 'Đến cầu', 'select'), vt.khu)); await sleep(500); rt = root();
-await run('Vị trí đến', () => setSelect(field(rt, 'Vị trí đến', 'select'), vt.vt));
+if (vt.vt) await run('Vị trí đến', () => setSelect(field(rt, 'Vị trí đến', 'select'), vt.vt));
+else { const vd = field(rt, 'Vị trí đến', 'select'); if (vd && !gv(rt, 'Vị trí đến', 'select')) { mark(vd, '#e53935'); L.push('Vị trí đến: ⚠️ chọn tay nếu ' + vt.khu + ' có vị trí cụ thể'); } }
+if (denTP && norm(gv(rt, 'Đến cầu', 'select')) .indexOf(norm(denTP).replace(/\s+/g, ' ')) < 0) { mark(field(rt, 'Đến cầu', 'select'), '#e53935'); L.push('Đến cầu: ⚠️ chưa chọn được "' + denTP + '" – chọn tay (ô viền đỏ)'); }
 } else { mark(field(rt, 'Đến cầu', 'select'), '#e53935'); mark(field(rt, 'Vị trí đến', 'select'), '#e53935'); }
+if (denTP) { await run('Bỏ tích Cập mạn (không cập mạn tàu nào)', () => setCheck(field(rt, 'Cập mạn', 'checkbox', 'last'), false)); rt = root(); mucDich = d.mucDichDD || 'Chờ kế hoạch'; }
 if (d.capMan) await run('Tích Cập mạn', () => setCheck(field(rt, 'Cập mạn', 'checkbox', 'last'), true));
 if (d.capMan && k(gv(rt, 'Cập mạn', 'select', 'last')) !== k(d.capMan)) await run('Cập mạn (dưới)', () => setSelect(field(rt, 'Cập mạn', 'select', 'last'), d.capMan));
 if (d.capMan && !vt.err) { const m2 = mdTheoHang(hangCuoi, d.soTan); if (m2) { mucDich = m2; L.push('Mục đích: lệnh cuối ' + (hangCuoi || '?') + (d.soTan ? ', tin nêu ' + d.soTan + ' tấn' : '') + ' → ' + m2); } }
 if (mucDich && norm(gv(rt, 'Mục đích', 'select')) !== norm(mucDich)) await run('Mục đích', () => setSelect(field(rt, 'Mục đích', 'select'), mucDich));
 const tg = new Date(Date.now() + 70 * 60000);
 const tgr = fmtTG(tg), ncp = fmtTG(new Date(tg.getTime() - 3 * 60000));
-await run('Thời gian rời (+1h10)', () => setText(field(rt, 'Thời gian rời', 'text'), tgr));
-await run('Ngày cấp phép (−3 phút)', () => setText(field(rt, 'Ngày cấp phép', 'text'), ncp));
-const sl = field(rt, 'Số lệnh', 'text');
-if (sl) toTay(sl, '⚠ NHẬP SỐ LỆNH ĐĐ');
-L.push('Số lệnh ĐĐ: ⚠️ NHẬP TAY (ô tô tím/vàng)');
+await run('Thời gian rời (giờ hiện tại)', () => dienGioDD(rt));
+for (const [lab, ghi] of [['Ngày cấp phép', 'hh:mm DD/MM/YYYY'], ['Số lệnh', '⚠ NHẬP SỐ LỆNH ĐĐ']]) {
+const e = field(rt, lab, 'text'); if (e) { if (e.value) await setText(e, ''); toTay(e, ghi); }
+}
+L.push('Thời gian rời: giờ HIỆN TẠI (ô cam, sửa nếu cần) · Ngày cấp phép · Số lệnh ĐĐ: ⚠️ ĐỂ TRỐNG – NHẬP TAY (ô tô tím/vàng)');
 if (doan) {
 for (let lap = 0; lap < 8; lap++) {
 rt = root();
@@ -2741,6 +2785,13 @@ const L = [];
 const dk = gv(rt, 'Số ĐKHC', 'text');
 if (KIEU === 'dd' && nguyenDoan(TA('dd').value).theoTin) return log(['⛔ Tin nhắn ghi đoàn vào Con Ong / Cặp Tiên → đi NGUYÊN ĐOÀN, chỉ làm 1 lệnh.', 'Bấm "Tạo điều động & điền" (không tách đoàn).']);
 if (tabButtons(rt).some((b) => /^cấp phép rời$/i.test(b.textContent.trim()))) return log(['⚠️ Tàu đã có CẤP PHÉP RỜI – không tách điều động nữa.']);
+if (KIEU === 'dd') {
+const dd0 = getData();
+if (dd0 && dd0.capMan) {
+const vtP0 = layViTri(dd0.capMan);
+return doDieuDongDoan(dd0, vtP0);
+}
+}
 await clickTab(tabButtons(rt)[0]); rt = root();
 if (luotId(rt) === 'ID:0') return log(['⚠️ Lượt VÀO chưa LƯU. Bấm LƯU trước, rồi bấm "Tách điều động đoàn".']);
 const ds = doanChips(rt).map((c) => soPhao(c.textContent)).filter(Boolean);
@@ -2794,7 +2845,8 @@ if (!/^đã bỏ/.test(r)) { R.push('Đoàn lai: ' + r); mark(bo, '#e53935'); br
 for (const so of cap) if (!doanChips(root()).some((c) => soPhao(c.textContent) === so)) { const r = await themPhao(root(), so); if (!/^đã thêm/.test(r)) R.push('Đoàn lai: ' + r); }
 rt = root();
 if (tong) await run('Số TV', () => setText(field(rt, 'Số TV', 'text'), String(tvChia(tong, caps.length, i))));
-for (const [lab, ghi] of [['Thời gian rời', 'hh:mm DD/MM/YYYY'], ['Số lệnh', 'Số lệnh ĐĐ'], ['Ngày cấp phép', 'hh:mm DD/MM/YYYY'], ['Ghi chú GP rời', 'vd 21H00 RA NEO ' + (viTri || '')]]) {
+await run('Thời gian rời', () => dienGioDD(rt)); rt = root();
+for (const [lab, ghi] of [['Số lệnh', 'Số lệnh ĐĐ'], ['Ngày cấp phép', 'hh:mm DD/MM/YYYY'], ['Ghi chú GP rời', 'vd 21H00 RA NEO ' + (viTri || '')]]) {
 const e = field(rt, lab, 'text');
 if (e) { if (e.value) await setText(e, ''); toTay(e, ghi); }
 }
