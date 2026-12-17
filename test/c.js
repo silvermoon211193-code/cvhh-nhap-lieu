@@ -1,4 +1,4 @@
-(function(){var V='2.54.1';function goCu(ids){ids.forEach(function(i){var e=document.getElementById(i);if(e){e.style.display='none';e.remove();}});}if(location.hostname.indexOf('qlvr.vimawa')>=0){if(window.__cvhhQlvr&&window.__cvhhVQ!==V){goCu(['qv-panel','qv-btn']);window.__cvhhQlvr=false;}if(!window.__cvhhQlvr){
+(function(){var V='2.55.1';function goCu(ids){ids.forEach(function(i){var e=document.getElementById(i);if(e){e.style.display='none';e.remove();}});}if(location.hostname.indexOf('qlvr.vimawa')>=0){if(window.__cvhhQlvr&&window.__cvhhVQ!==V){goCu(['qv-panel','qv-btn']);window.__cvhhQlvr=false;}if(!window.__cvhhQlvr){
 (function () {
 'use strict';
 const CVHH_PUB = {"kty":"EC","x":"LnWgP6Gkwn2fn6nBmKf6TyegNZtITJhjzvIBkVtfX7k","y":"roDB0LzPozoTwnnY6oTbcjnegX4XxU_DFv-zyWqFuMc","crv":"P-256"};
@@ -204,6 +204,11 @@ function ghiFormGT(compName, o) {
 const ci = vueComp(compName), df = ci && dataFormRef(ci); if (!df) return false;
 const m = compName.split('___'); try { if (!df.value[m[0]]) df.value[m[0]] = {}; df.value[m[0]][m[1]] = JSON.parse(JSON.stringify(o)); return true; } catch (e) { return false; }
 }
+function xoaFormGT(compName, rong) {
+const ci = vueComp(compName), df = ci && dataFormRef(ci); if (!df) return false;
+const m = compName.split('___'); try { if (!df.value[m[0]]) return false; df.value[m[0]][m[1]] = rong; return true; } catch (e) { return false; }
+}
+const formDaXoa = (compName) => { const ci = vueComp(compName), df = ci && dataFormRef(ci); if (!df) return undefined; const m = compName.split('___'), g = df.value[m[0]], v = g && g[m[1]]; return rongMV(v); };
 async function datCang(compName, label, viTri) {
 const comp = C(compName); if (!shown(comp)) return 'ô đang ẩn';
 const kd = norm(viTri).replace(/\s/g, '') + '-';
@@ -457,6 +462,10 @@ xs.push('Đối tượng vận chuyển: ' + await xoaDM('CapPhepRoi___LoaiHang'
 await sleep(200); xs.push('Đơn vị: ' + await xoaDM('CapPhepRoi___DonVi'));
 xs.push('Số lượng: ' + await text('CapPhepRoi___SoLuongHang', ''));
 xs.push('Thông tin hàng hóa: ' + await text('CapPhepRoi___ThongTinHangHoa', ''));
+for (const [n, rong] of [['CapPhepRoi___LoaiHang', {}], ['CapPhepRoi___DonVi', {}], ['CapPhepRoi___SoLuongHang', ''], ['CapPhepRoi___ThongTinHangHoa', '']]) xoaFormGT(n, rong);
+await sleep(250);
+const con = ['CapPhepRoi___LoaiHang', 'CapPhepRoi___DonVi', 'CapPhepRoi___SoLuongHang', 'CapPhepRoi___ThongTinHangHoa'].filter((n) => formDaXoa(n) === false);
+xs.push(con.length ? '⚠️ dữ liệu lưu còn: ' + con.map((n) => n.split('___')[1]).join(', ') : 'dữ liệu lưu: đã xoá');
 L.push('Bên RỜI không hàng → xoá dữ liệu hàng chép từ chuyến cũ (' + xs.join(' · ') + ')');
 }
 for (let k = 0; k < 2; k++) {
@@ -484,7 +493,7 @@ const css = `#qv-btn{position:fixed;right:20px;bottom:20px;z-index:99999;backgro
 const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 const btn = document.createElement('button'); btn.id = 'qv-btn'; btn.textContent = '🚢 Điền từ CSDL'; btn.style.display = 'none'; document.body.appendChild(btn);
 const panel = document.createElement('div'); panel.id = 'qv-panel';
-panel.innerHTML = `<div class="hd"><div><div class="t">🚢 CVHH Nhập liệu</div><div class="s">qlvr · Khai báo miễn giảm TTHC · v2.54.1</div></div><span class="x" id="qv-x" title="Đóng">✕</span></div><div class="b">
+panel.innerHTML = `<div class="hd"><div><div class="t">🚢 CVHH Nhập liệu</div><div class="s">qlvr · Khai báo miễn giảm TTHC · v2.55.1</div></div><span class="x" id="qv-x" title="Đóng">✕</span></div><div class="b">
 <div class="sec">Dữ liệu chuyến từ CSDL Tàu</div>
 <textarea id="qv-txt" placeholder="Tự lấy sau khi bấm 📤 Chép sang qlvr trên csdltau"></textarea>
 <div><button id="qv-paste" style="background:#fff;color:#334155;border:1px solid #cbd5e1">Dán lại</button><button id="qv-go" style="background:#2e7d32">Điền vào form</button></div>
@@ -956,6 +965,7 @@ if (m) r.tttp = fixNumber(m[1]);
 m = t.match(/(?:tt\s*ch[ởo]|s[ốo]\s*t[ấa]n|kh[ốo]i\s*l[ưu][ợo]ng|(?:^|\s)ch[ởo])\s*[:=]?\s*([\d][\d.,]*)/i);
 if (m) r.soTan = fixNumber(m[1]);
 if (!r.soTan) { const tn = timTan(t); if (tn) r.soTan = fixNumber(tn); }
+if (!r.soTan) { const ht = t.match(/(?<![\p{L}\d])ht\s*[:=]?\s*(\d[\d.,]*)(?![\d.,]*\s*(?:h\b|giờ|\/))/iu); if (ht) { r.soTan = fixNumber(ht[1]); if (!r.tenHang) r.tenHang = 'THAN'; } }
 if (/(kh[ôo]ng|ko|k)\s*h[àa]ng/i.test(t) || /r[ỗo]ng/i.test(t)) r.coHang = 'Không';
 m = t.match(/h[àa]ng\s+([^\n,;]+?)(?=\s+(?:tàu|tầu|tb|từ|của|cho|cập|mạn|ttchở|chở)(?:\s|$)|\s*[,;\n]|$)/i);
 if (m && !/^(kh[ôo]ng|ko|r[ỗo]ng)/i.test(m[1])) { r.tenHang = m[1].trim(); r.coHang = 'Có hàng'; }
@@ -983,7 +993,9 @@ const W = (re) => new RegExp('(?<![\\p{L}\\p{N}])(?:' + re + ')(?![\\p{L}\\p{N}]
 const reRoi = W('rời|xin đi|ra cảng|xuất bến|xin về|xin chạy về|xin đi về|xin ra|xin chạy|chạy về'), mRoi = reRoi.exec(t);
 const veTron = !mRoi && W('về').test(t) && !W('từ|đến|vào|tới|cập cảng').test(t);
 const roi = !!mRoi || veTron;
-const vao = W('đến|vào|cập cảng|tới').test(mRoi ? t.slice(0, mRoi.index) : t) || (!mRoi && /(?<![\p{L}])t[ừu]\s+\S[^\n]*?\s+v[ềe](?![\p{L}])/iu.test(t));
+const tuRaM = (!mRoi && !W('đến|vào|tới|cập cảng').test(t)) ? t.match(/(?:^|[\s.,;])t[ừu]\s+((?:c[ầa]u|b[ếe]n|c[ảa]ng)\s*[^\n.,;]*?)\s+ra(?:\s+neo)?\s*[.;]?\s*(?:\n|$)/imu) : null;
+const tuRa = tuRaM && !/c[ẩa]m\s*ph[ảa]|con\s*ong|h[òo]n\s|HN\s*\d|CO\s*\d|c[ặậa]p\s*ti[êe]n|khu\s*neo|xi\s*m[ăa]ng|than\b/i.test(tuRaM[1]) ? tuRaM : null;
+const vao = !!tuRa || W('đến|vào|cập cảng|tới').test(mRoi ? t.slice(0, mRoi.index) : t) || (!mRoi && /(?<![\p{L}])t[ừu]\s+\S[^\n]*?\s+v[ềe](?![\p{L}])/iu.test(t));
 if (/(điều động|di chuyển|chuyển neo|chuyển vị trí)/i.test(t)) r.loai = 'Điều động';
 else if (vao && roi) r.loai = 'Vào + Rời';
 else if (roi) r.loai = 'Rời';
@@ -991,6 +1003,7 @@ else if (vao) r.loai = 'Vào';
 m = t.match(/t[ừu]\s+(.+?)\s+(?:đến|vào|về|tới|sang)/i);
 if (m) r.tu = cap(m[1]);
 if (!r.tu) { m = t.match(/(?:đến|tới|vào|v[ềe])\s+t[ừu]\s+([^\n.,;]+)/i); if (m) r.tu = cap(m[1].trim()); }
+if (!r.tu && tuRa) r.tu = cap(tuRa[1].trim());
 m = t.match(/(?<![\p{L}\p{N}])(?:rời|xin đi)[^\n]*?\s(?:về|đi về|đến|sang|vào|ra)\s+([^\n,.;]+)/iu) ||
 t.match(/(?<![\p{L}\p{N}])(?:rời|xin đi)\s+(?:về\s+|đến\s+|đi\s+|sang\s+)?([^\n,.;]+)/iu);
 if (m && !/^(kh[ôo]ng|ko|k)\s*h[àa]ng|^t[àầa]u\s|^\p{Lu}{1,3}[\s\-.]*\d{3,5}/iu.test(m[1].trim())) r.ve = cap(m[1]);
@@ -1028,10 +1041,10 @@ r.thoiGian = gioRutLuong();
 }
 const VT_CP = '(?:khu\\s*neo|con\\s*ong|h[òo]n\\s*(?:n[ée]t|[óo]t)|phao|HN\\s*\\d|CO\\s*\\d|c[ặậa]p\\s*ti[êe]n|xi\\s*m[ăa]ng\\s*c[ẩa]m\\s*ph[ảa]|xm\\s*c[ẩa]m\\s*ph[ảa]|c[ầa]u\\s*(?:xm|xi\\s*m[ăa]ng|than)\\s*c[ẩa]m\\s*ph[ảa]|c[ảa]ng\\s*than\\s*c[ẩa]m\\s*ph[ảa]|c[ầa]u\\s*\\d{1,3}[.,]?\\d{0,3}\\s*dwt)';
 const VT_CHUNG = '(?:c[ầa]u|b[ếe]n|c[ảa]ng\\s*than|than|xi\\s*m[ăa]ng|xm)';
-const VT_CP_CHAT = '(?:(?:khu\\s*neo\\s+)?(?:con\\s*ong|h[òo]n\\s*(?:n[ée]t|[óo]t))|HN\\s*\\d|CO\\s*\\d|c[ặậa]p\\s*ti[êe]n|c[ầa]u\\s*(?:xm|xi\\s*m[ăa]ng|than)\\s*c[ẩa]m\\s*ph[ảa]|c[ảa]ng\\s*than\\s*c[ẩa]m\\s*ph[ảa]|xi\\s*m[ăa]ng\\s*c[ẩa]m\\s*ph[ảa])';
+const VT_CP_CHAT = '(?:(?:khu\\s*neo\\s+)?(?:con\\s*ong|(?<![\\p{L}])ong|h[òo]n\\s*(?:n[ée]t|[óo]t))|HN\\s*\\d|CO\\s*\\d|c[ặậa]p\\s*ti[êe]n|c[ầa]u\\s*(?:xm|xi\\s*m[ăa]ng|than)\\s*c[ẩa]m\\s*ph[ảa]|c[ảa]ng\\s*than\\s*c[ẩa]m\\s*ph[ảa]|xi\\s*m[ăa]ng\\s*c[ẩa]m\\s*ph[ảa])';
 const tuTrong2 = new RegExp('(?:^|\\s)t[ừu]\\s+' + VT_CP_CHAT + '(?![\\p{L}])', 'iu').test(t) && (dsTauMe(t).length > 0 || /\d\s*sl|s[àa]\s*lan|x[àa]\s*lan/i.test(t));
 const tuTrong = tuTrong2 || new RegExp('(?:^|\\s)t[ừu]\\s+' + VT_CP + '[^\\n]*?\\s(?:ra|sang|v[ềe]|đến|qua|c[ậa]p)\\s', 'i').test(t) ||
-new RegExp('(?:^|\\s)t[ừu]\\s+' + VT_CHUNG + '[^\\n]*?\\s(?:ra|sang|qua|c[ậa]p)\\s', 'i').test(t);
+(!tuRa && new RegExp('(?:^|\\s)t[ừu]\\s+' + VT_CHUNG + '[^\\n]*?\\s(?:ra|sang|qua|c[ậa]p)\\s', 'i').test(t));
 const denM = /(?:^|\s)t[ừu]\s/i.test(t) ? null : new RegExp('(?:^|[\\s,.])(?:xin\\s+)?(?:v[ềe]|ra|sang|đi\\s+v[ềe])\\s+(?:khu\\s*neo\\s+|c[ầa]u\\s+|b[ếe]n\\s+)?(' + VT_CP_CHAT + ')(?![\\p{L}\\d])', 'iu').exec(t);
 const denTrong = !!denM && !/ph[ảa]i\s+r[ờo]i|r[ờo]i\s+c[ảa]ng/i.test(t);
 if (mode === 'dd' || (!['moi', 'vao', 'roi', 'vr'].includes(mode) && !r.rutLuong && (denTrong || tuTrong || /(chuy[eể]n\s+(t[ừu]|sang|ra|đi|qua|v[ềe]|neo|v[ịi]\s*tr[íi])|đi[eề]u\s*đ[ộo]ng|di\s*chuy[eể]n|shift(?:ing)?|ra\s+(ngo[àa]i\s+)?n[ée]t)/i.test(t)))) {
@@ -1050,14 +1063,14 @@ if (m && !/^(kh[ôo]ng|ko|r[ỗo]ng)/i.test(m[1])) r.tenHang = m[1].trim().toUpp
 delete r.tu; delete r.ve; delete r.ghiChu; delete r.mucDich; delete r.coHang;
 r.thoiGian = gioRutLuong();
 if (denTrong && denM && !cu && !r.tuViTri) {
-r.denViTri = denM[1].replace(/[\s.,;:]+$/, '').replace(/^c[ặậa]p\s*ti[êe]n$/i, 'Cặp Tiên');
+r.denViTri = denM[1].replace(/[\s.,;:]+$/, '').replace(/^c[ặậa]p\s*ti[êe]n$/i, 'Cặp Tiên').replace(/^(?:con\s*)?ong$/i, 'Con Ong');
 if (tb.length) r.capManCu = tb[0].ten.toUpperCase().replace(/[\s\-–.]+$/, '');
 delete r.capMan; r.mucDichDD = 'Chờ kế hoạch';
 const ht = t.match(/(?<![\p{L}\d])ht\s*[:=]?\s*(\d[\d.,]*)(?![\d.,]*\s*(?:h\b|giờ))/iu);
 if (ht && !r.soTan) { r.soTan = fixNumber(ht[1]); r.tenHang = 'THAN'; }
 }
 }
-if (r.tuViTri) r.tuViTri = r.tuViTri.replace(/[\s.,;:]+$/, '').replace(/^c[ặậa]p\s*ti[êe]n$/i, 'Cặp Tiên');
+if (r.tuViTri) r.tuViTri = r.tuViTri.replace(/[\s.,;:]+$/, '').replace(/^c[ặậa]p\s*ti[êe]n$/i, 'Cặp Tiên').replace(/^(?:con\s*)?ong$/i, 'Con Ong');
 if (r.tenHang) r.tenHang = chuanHang(r.tenHang);
 if (r.loai === 'Rời' || mode === 'roi') delete r.mucDich;
 if (mode === 'vao') { r.loai = 'Vào'; delete r.ve; }
@@ -1075,7 +1088,7 @@ return 'vao';
 }
 function nguyenDoan(txt, vt) {
 const t = norm(txt || '');
-const theoTin = /(?:vao|ra|sang|ve|den|toi|shifting|shift|chuyen|di chuyen|cap)\s+(?:khu\s*neo\s+|kn\s+)?(?:con\s*ong|cap\s*tien)/.test(t) ||
+const theoTin = /(?:vao|ra|sang|ve|den|toi|shifting|shift|chuyen|di chuyen|cap)\s+(?:khu\s*neo\s+|kn\s+)?(?:con\s*ong|ong(?![a-z])|cap\s*tien)/.test(t) ||
 /(?:vao|ra|sang|ve|den|toi)\s+(?:khu\s*neo\s+)?co\s*\d/.test(t) || /(?:shifting|shift)\b[^\n]*(?:con\s*ong|cap\s*tien)/.test(t);
 const v = norm(vt && !vt.err ? (vt.khu || '') + ' ' + (vt.vt || '') : '');
 const theoViTri = /con\s*ong|cap\s*tien/.test(v) || /(?:^|\s)co\s*\d/.test(v);
@@ -1380,7 +1393,7 @@ const TA = (k) => panel.querySelector('#cvhh-t-' + k);
 function buildPanel() {
 panel = document.createElement('div');
 panel.id = 'cvhh-panel';
-panel.innerHTML = `<div class="hd"><span class="t">CVHH Nhập liệu</span><span class="v">v2.54.1</span><span class="out" id="cvhh-thoat" title="Thoát tài khoản" style="display:none">Thoát</span><span class="x" id="cvhh-close" title="Đóng">✕</span></div>
+panel.innerHTML = `<div class="hd"><span class="t">CVHH Nhập liệu</span><span class="v">v2.55.1</span><span class="out" id="cvhh-thoat" title="Thoát tài khoản" style="display:none">Thoát</span><span class="x" id="cvhh-close" title="Đóng">✕</span></div>
 <div id="cvhh-lock" style="display:none">
 <div class="lk-t">🔒 Đăng nhập CVHH Nhập liệu</div>
 <div class="lk-m" id="cvhh-lock-msg"></div>
