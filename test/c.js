@@ -1,4 +1,4 @@
-(function(){var V='2.55.1';function goCu(ids){ids.forEach(function(i){var e=document.getElementById(i);if(e){e.style.display='none';e.remove();}});}if(location.hostname.indexOf('qlvr.vimawa')>=0){if(window.__cvhhQlvr&&window.__cvhhVQ!==V){goCu(['qv-panel','qv-btn']);window.__cvhhQlvr=false;}if(!window.__cvhhQlvr){
+(function(){var V='2.56.1';function goCu(ids){ids.forEach(function(i){var e=document.getElementById(i);if(e){e.style.display='none';e.remove();}});}if(location.hostname.indexOf('qlvr.vimawa')>=0){if(window.__cvhhQlvr&&window.__cvhhVQ!==V){goCu(['qv-panel','qv-btn']);window.__cvhhQlvr=false;}if(!window.__cvhhQlvr){
 (function () {
 'use strict';
 const CVHH_PUB = {"kty":"EC","x":"LnWgP6Gkwn2fn6nBmKf6TyegNZtITJhjzvIBkVtfX7k","y":"roDB0LzPozoTwnnY6oTbcjnegX4XxU_DFv-zyWqFuMc","crv":"P-256"};
@@ -172,6 +172,9 @@ if (Array.isArray(vn.children)) vn.children.forEach(walk);
 try { walk(r._vnode); } catch (e) { }
 return res;
 }
+const laBenThan = (x) => /b[ếe]n\s*c[ảa]ng\s*than|c[ầa]u\s*\d{2}[.,]?\d{3}\s*dwt|c[ầa]u\s*(?:c[ảa]ng\s*)?than\s*c[ẩa]m\s*ph[ảa]/i.test(String(x || ''));
+const sepCang = (v) => (norm(String(v || '')).indexOf('ben cang than') === 0 ? '' : '-');
+const cangQ = (d) => (laBenThan(d && d.khu) || laBenThan(d && d.viTri) ? 'Bến cảng than Cẩm Phả' : String((d && d.viTri) || '').trim());
 const LS_CANG = 'cvhh_cang_qlvr';
 const COT_CANG = ['MaDinhDanh', 'TenGoi', 'type', 'CoQuanQuanLy.MaDinhDanh', 'CoQuanQuanLy.TenGoi', 'CoQuanQuanLy.CoQuanQuanLy.MaDinhDanh', 'CoQuanQuanLy.CoQuanQuanLy.TenGoi', 'BenCang'];
 async function timCang(viTri) {
@@ -181,15 +184,16 @@ let cache = {}; try { cache = JSON.parse(localStorage.getItem(LS_CANG) || '{}');
 if (cache[key] && cache[key].MaDinhDanh) return cache[key];
 const vx = window.vuejx; if (!vx || typeof vx.search !== 'function') return null;
 let ds = [];
-for (const tienTo of [...new Set([vt + '-', vt.toUpperCase() + '-'])]) {
+const sp = sepCang(vt);
+for (const tienTo of [...new Set([vt + sp, vt.toUpperCase() + sp])]) {
 try {
 const r = await vx.search('T_CangBenThuyNoiDia', COT_CANG.map((c) => c + '.raw'), null, [{ bool: { must: { exists: { field: 'MaDinhDanh' } } } }, { prefix: { 'TenGoi.keyword': tienTo } }], [...COT_CANG, 'TrangThaiDuLieu'], [{ 'MaMuc.keyword': 'asc' }], null, 40, null, 40, 40, undefined);
 ds = ((r && r.dataResults) || []).map((x) => { const o = Object.assign({}, x._source, { _id: x._id }); delete o.TrangThaiDuLieu; return o; })
-.filter((o) => o.MaDinhDanh && norm(o.TenGoi).replace(/\s/g, '').indexOf(key + '-') === 0);
+.filter((o) => o.MaDinhDanh && norm(o.TenGoi).replace(/\s/g, '').indexOf(key + sp) === 0);
 } catch (e) { ds = []; }
 if (ds.length) break;
 }
-const qn = ds.filter((o) => /quảng ninh/i.test((o.CoQuanQuanLy && o.CoQuanQuanLy.TenGoi) || ''));
+const qn = ds.filter((o) => /quảng ninh|cẩm phả/i.test(((o.CoQuanQuanLy && o.CoQuanQuanLy.TenGoi) || '') + ' ' + ((o.CoQuanQuanLy && o.CoQuanQuanLy.CoQuanQuanLy && o.CoQuanQuanLy.CoQuanQuanLy.TenGoi) || '')));
 const chon = qn.length === 1 ? qn[0] : ds.length === 1 ? ds[0] : null;
 if (chon) { cache[key] = chon; try { localStorage.setItem(LS_CANG, JSON.stringify(cache)); } catch (e) { } }
 return chon;
@@ -211,7 +215,7 @@ const m = compName.split('___'); try { if (!df.value[m[0]]) return false; df.val
 const formDaXoa = (compName) => { const ci = vueComp(compName), df = ci && dataFormRef(ci); if (!df) return undefined; const m = compName.split('___'), g = df.value[m[0]], v = g && g[m[1]]; return rongMV(v); };
 async function datCang(compName, label, viTri) {
 const comp = C(compName); if (!shown(comp)) return 'ô đang ẩn';
-const kd = norm(viTri).replace(/\s/g, '') + '-';
+const sp = sepCang(viTri), kd = norm(viTri).replace(/\s/g, '') + sp;
 const dung = (t) => norm(t).replace(/\s/g, '').indexOf(kd) === 0;
 const formDung = () => { const g = formGT(compName); return g === undefined ? true : dung(g); };
 let o = null, ghi = '';
@@ -233,14 +237,14 @@ const c2 = C(compName), inp = c2 && c2.querySelector('input');
 if (inp) {
 inp.blur(); await sleep(60); inp.focus(); inp.click();
 for (let i = 0; i < 7 && !searchBox(); i++) await sleep(100);
-if (searchBox() && ddBelongs(c2, true)) tc = await selectIn(c2, viTri, viTri + '-');
+if (searchBox() && ddBelongs(c2, true)) tc = await selectIn(c2, viTri, viTri + sp);
 else { closeDD(); await sleep(200); tc = 'không mở được danh sách'; }
 }
 } catch (e) { tc = 'lỗi ' + e.message; }
 if (!formDung()) { if (!o) o = await timCang(viTri); if (o) { ghiFormGT(compName, o); ghi = ' (đã ghi vào dữ liệu lưu)'; } }
 if (dung(curText(C(compName))) && /^đã chọn/.test(tc)) { mark(C(compName), '#f5c400'); return 'đã chọn qua danh sách: ' + viTri + ghi; }
-if (!dung(curText(C(compName)))) return pick(compName, label, viTri, viTri + '-');
-return (await pick(compName, label, viTri, viTri + '-', null, true)) + ghi;
+if (!dung(curText(C(compName)))) return pick(compName, label, viTri, viTri + sp);
+return (await pick(compName, label, viTri, viTri + sp, null, true)) + ghi;
 }
 const DM_CACHE = {};
 async function dmTim(ci, khopFn) {
@@ -379,13 +383,16 @@ const fa = norm(formDK).replace(/[^a-z0-9]/g, ''), fb = norm(d.soDK).replace(/[^
 if (fa !== fb) {
 mark(dkComp, '#e53935');
 const bienThe = Math.min(fa.length, fb.length) >= 4 && (fa.endsWith(fb) || fb.endsWith(fa));
-if (!bienThe) { L.push('⛔ Số đăng ký trên form (' + formDK + ') KHÁC tàu từ CSDL (' + d.soDK + '). Hãy Sao chép đúng tàu rồi bấm lại.'); return; }
-L.push('⚠️ Số ĐKHC trên qlvr "' + formDK + '" ≠ CSDL "' + d.soDK + '" (ô viền ĐỎ) – đối chiếu, sửa theo CSDL nếu cần. Vẫn tiếp tục điền.');
+if (!bienThe) L.push('⚠️ Số đăng ký trên form (' + formDK + ') KHÁC tàu từ CSDL (' + d.soDK + ') – ô viền ĐỎ. Vẫn điền; nếu sai tàu thì sửa/xoá tay hoặc Sao chép đúng tàu rồi bấm lại.');
+else L.push('⚠️ Số ĐKHC trên qlvr "' + formDK + '" ≠ CSDL "' + d.soDK + '" (ô viền ĐỎ) – đối chiếu, sửa theo CSDL nếu cần. Vẫn tiếp tục điền.');
 }
 }
-const vao = /vào/i.test(d.loai || ''), roi = /rời/i.test(d.loai || '');
+let vao = /vào/i.test(d.loai || ''), roi = /rời/i.test(d.loai || '');
 const gocTV = { Vao: !!giaTriO('CapPhepVao___ThuyenTruong'), Roi: !!giaTriO('CapPhepRoi___ThuyenTruong') };
-if (!vao && !roi) { L.push('⛔ Loại chuyến "' + d.loai + '" chưa hỗ trợ.'); return; }
+if (!vao && !roi) {
+if (d.tgVao || !d.tgRoi) vao = true; else roi = true;
+L.push('⚠️ Loại chuyến "' + d.loai + '" chưa hỗ trợ riêng – tạm điền như chuyến ' + (vao ? 'VÀO' : 'RỜI') + ', KIỂM TRA và sửa tay các ô sai.');
+}
 {
 const ch = C('ChuHoSo'), cht = ch ? String(curText(ch) || '').trim() : '';
 if (ch && !dungHet('Cảng vụ Hàng hải Quảng Ninh')(cht)) { mark(ch, '#e53935'); L.push('⚠️ Chủ hồ sơ là "' + (cht || 'trống') + '" ≠ Cảng vụ Hàng hải Quảng Ninh (ô viền ĐỎ) – đối chiếu, sửa nếu sai.'); }
@@ -415,7 +422,8 @@ await run('Miễn rời', () => setSwitch(1, roi));
 await run('Mục đích', () => datDM('MucDichVao', 'Mục đích', dungHet('Xếp dỡ hàng hóa'), 'Xếp dỡ'));
 if (tauMoi) await thuyenTruong(d, L, run, vao, roi);
 if (kqMoi) await kiemLaiTauMoi(kqMoi, L);
-const viTri = (d.viTri || '').trim();
+const viTri = cangQ(d);
+if (viTri !== (d.viTri || '').trim() && viTri) L.push('ℹ️ Vị trí "' + (d.viTri || d.khu) + '" thuộc Bến cảng than Cẩm Phả → qlvr chọn "' + viTri + '" (không chia cầu 65.000/70.000DWT).');
 if (viTri) {
 const coGT = (n) => { const ci = vueComp(n), mv = ci && ci.props && ci.props.modelValue; return !!(mv && (mv.TenGoi || mv.MaDinhDanh)); };
 const rongVao = !coGT('CapPhepVao___VaoCang'), coRoiSan = coGT('CapPhepRoi___TuCang');
@@ -424,7 +432,7 @@ const buoc = { v: () => vao && run('Vào cảng, bến', () => datCang('CapPhepV
 const thuTu = roiTruoc ? ['r', 'v'] : ['v', 'r'];
 if (roiTruoc) L.push('ℹ️ Chuyến sao chép là RỜI → sửa điểm neo bên Rời trước, rồi mới sang Vào.');
 for (const k of thuTu) { await buoc[k](); await sleep(250); }
-const dungO = (n) => { const kd = norm(viTri).replace(/\s/g, '') + '-', f = (t) => norm(t || '').replace(/\s/g, '').indexOf(kd) >= 0, g = formGT(n); return f(curText(C(n))) && (g === undefined || f(g)); };
+const dungO = (n) => { const kd = norm(viTri).replace(/\s/g, '') + sepCang(viTri), f = (t) => norm(t || '').replace(/\s/g, '').indexOf(kd) >= 0, g = formGT(n); return f(curText(C(n))) && (g === undefined || f(g)); };
 for (let lan = 0; lan < 2; lan++) {
 const sai = [vao && !dungO('CapPhepVao___VaoCang') ? 'v' : '', roi && !dungO('CapPhepRoi___TuCang') ? 'r' : ''].filter(Boolean);
 if (!sai.length) break;
@@ -493,7 +501,7 @@ const css = `#qv-btn{position:fixed;right:20px;bottom:20px;z-index:99999;backgro
 const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 const btn = document.createElement('button'); btn.id = 'qv-btn'; btn.textContent = '🚢 Điền từ CSDL'; btn.style.display = 'none'; document.body.appendChild(btn);
 const panel = document.createElement('div'); panel.id = 'qv-panel';
-panel.innerHTML = `<div class="hd"><div><div class="t">🚢 CVHH Nhập liệu</div><div class="s">qlvr · Khai báo miễn giảm TTHC · v2.55.1</div></div><span class="x" id="qv-x" title="Đóng">✕</span></div><div class="b">
+panel.innerHTML = `<div class="hd"><div><div class="t">🚢 CVHH Nhập liệu</div><div class="s">qlvr · Khai báo miễn giảm TTHC · v2.56.1</div></div><span class="x" id="qv-x" title="Đóng">✕</span></div><div class="b">
 <div class="sec">Dữ liệu chuyến từ CSDL Tàu</div>
 <textarea id="qv-txt" placeholder="Tự lấy sau khi bấm 📤 Chép sang qlvr trên csdltau"></textarea>
 <div><button id="qv-paste" style="background:#fff;color:#334155;border:1px solid #cbd5e1">Dán lại</button><button id="qv-go" style="background:#2e7d32">Điền vào form</button></div>
@@ -555,7 +563,7 @@ if (!coChuyen) {
 if (confirm('Tàu ' + d.soDK + ' CHƯA CÓ chuyến nào trên qlvr (tàu mới).\nMở trang Khai báo miễn giảm TTHC để điền mới từ CSDL Tàu?\n\nSang trang đó, bấm nút 🚢 CVHH Nhập liệu một lần nữa.')) location.href = '/group/khai_bao_mien_giam_tthc';
 return;
 }
-const vt = norm((d.viTri || '') + '-');
+const vt = norm(cangQ(d) + sepCang(cangQ(d)));
 let n = 0, first = null;
 [...document.querySelectorAll('tbody tr')].forEach((tr) => {
 tr.style.background = '';
@@ -763,15 +771,22 @@ x.send(JSON.stringify({ Function: fn, ThamSo: thamSo }));
 async function viTriTauMe(ten) {
 const k = (x) => norm(x || '').replace(/[^a-z0-9]/g, '');
 const r = await apiCall('Proc_TT_Chuyen_Filter_CapMan', { MaKV: API.maKV || 4, TieuChi: ten });
-const list = (r && r.TT_Chuyen) || [];
+let list = (r && r.TT_Chuyen) || [];
 let hit = list.filter((c) => k(c.TenTau) === k(ten));
 if (!hit.length) hit = list.filter((c) => k(c.TenTau).startsWith(k(ten)));
+let gan = '';
+if (!hit.length) {
+const tu = String(ten).split(/\s+/).filter((w) => w.length >= 3).sort((a, b) => b.length - a.length)[0];
+if (tu && k(tu) !== k(ten)) { const r2 = await apiCall('Proc_TT_Chuyen_Filter_CapMan', { MaKV: API.maKV || 4, TieuChi: tu }); list = (r2 && r2.TT_Chuyen) || []; }
+const xs = list.map((c) => ({ c, r: tuongDong(c.TenTau, ten) })).sort((a, b) => b.r - a.r);
+if (xs.length && xs[0].r >= 0.8 && !(xs[1] && xs[1].r > xs[0].r - 0.05)) { hit = [xs[0].c]; gan = ' (gần giống "' + ten + '" – KIỂM TRA)'; }
+}
 if (hit.length !== 1) return { err: hit.length ? 'có ' + hit.length + ' tàu biển trùng tên "' + ten + '"' : 'không thấy tàu biển "' + ten + '" đang ở cảng (CSDL)' };
 const d = await apiCall('Proc_TT_TauBien_GetHangTrenTau', { MaChuyen: hit[0].MaChuyen });
 const c = ((d && d.TT_Chuyen) || [])[0] || {};
 const khu = c.MaCang_Den_Ten || c.MaCang_Ten, vt = c.MaVT_Den_Ten || c.MaVT_Ten;
 if (!khu || !vt) return { err: 'CSDL chưa có vị trí của tàu "' + hit[0].TenTau + '"' };
-return { ten: hit[0].TenTau, khu, vt, src: 'CSDL' };
+return { ten: hit[0].TenTau + gan, khu, vt, src: 'CSDL', tenDung: hit[0].TenTau };
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const norm = (s) => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -916,6 +931,25 @@ return m[1];
 }
 return '';
 }
+function timCauThan(t) {
+const DEN = '(?:xin\\s+)?(?:v[àa]o|đến|tới|sang|ra|v[ềe]|c[ậa]p|lên|đi\\s+v[ềe]|đi\\s+v[àa]o|đi\\s+sang)';
+const SO = '(?:[.,]?000|\\s*ngh[ìi]n|\\s*ng[àa]n|\\s*k)?(?:\\s*dwt)?';
+let m = new RegExp('(?:^|[\\s,.;])' + DEN + '\\s+(?:c[ầa]u|b[ếe]n|c[ảa]ng)(?:\\s+c[ảa]ng)?\\s+than(?:\\s+c[ẩa]m\\s*ph[ảa])?(?:\\s+(?:c[ầa]u\\s+)?(\\d{2,3})' + SO + ')?(?![\\p{L}\\d])', 'iu').exec(t);
+if (!m) m = new RegExp('(?:^|[\\s,.;])' + DEN + '\\s+c[ầa]u\\s*(?:c[ảa]ng\\s*)?(65|70|75)' + SO + '(?![\\p{L}\\d])', 'iu').exec(t);
+if (!m) return null;
+const so = m[1] ? parseInt(m[1], 10) : 0;
+const o = { khu: 'Bến cảng than Cẩm Phả', vt: so === 65 ? 'Cầu 65.000DWT' : (so === 70 || so === 75) ? 'Cầu 70.000DWT' : '', canh: '' };
+if (so === 75) o.canh = 'tin ghi cầu 75 nghìn – danh mục chỉ có Cầu 65.000DWT và Cầu 70.000DWT, đã chọn Cầu 70.000DWT, KIỂM TRA';
+else if (!so) o.canh = 'tin không nêu cầu 65 nghìn hay 70 nghìn – chọn Vị trí đến bằng tay';
+return o;
+}
+const chuanKM = (s) => { const m = /(?<![\p{L}\d])k\.?\s?m\s*0*(\d{1,2})(?![\d])/iu.exec(s || ''); return m ? (m[1] === '6' ? 'KM6 Cẩm Phả' : 'KM' + m[1]) : s; };
+function tauSauSang(t) {
+const m = /(?:^|[\s,.;])(?:sang|qua|l[êe]n|ra|c[ậa]p(?:\s*m[ạa]n)?|l[ấa]y\s+h[àa]ng\s+(?:t[ạa]i|ở))\s+(?:t[àầa]u|tb|t\.b)(?:\s+bi[eể]n)?\s+([\p{L}0-9][\p{L}0-9 .\-]{1,30}?)(?=\s+(?:l[ấa]y|h[àa]ng|xin|để|đang|cho|nh[ée]|ạ|nha)(?![\p{L}])|\s*[.,;\n]|\s*$)/iu.exec(t);
+if (!m) return '';
+const ten = boDau(m[1]).toUpperCase().replace(/[\s.\-]+$/, '');
+return ten.length >= 3 && !LA_SO_DK.test(ten) && !KHONG_PHAI_TAU.test(ten) ? ten : '';
+}
 function parse(txt, mode) {
 const t = chuanHoa((txt || '').normalize('NFC').replace(/\r/g, '').replace(/\u00a0/g, ' ').replace(/[ \t]{2,}/g, ' '));
 const lines = t.split('\n').map((s) => s.trim()).filter(Boolean);
@@ -1011,6 +1045,8 @@ if (!r.ve && (r.loai === 'Rời' || r.loai === 'Vào + Rời')) {
 m = t.match(/(?<![\p{L}\p{N}])(?:xin\s+)?(?:chạy\s+|đi\s+)?về\s+(?!kh[ôo]ng\s*h[àa]ng)([^\n,.;]+)/iu);
 if (m && !/^t[àầa]u\s|^\p{Lu}{1,3}[\s\-.]*\d{3,5}/iu.test(m[1].trim())) r.ve = cap(m[1]);
 }
+if (r.ve) r.ve = chuanKM(r.ve);
+if (r.tu) r.tu = chuanKM(r.tu);
 if (r.tu || r.ve) r.ghiChu = [r.tu ? 'Từ ' + r.tu : '', r.ve ? 'rời về ' + r.ve : ''].filter(Boolean).join(', ');
 if (r.soTan) { r.coHang = 'Có hàng'; r.mucDich = 'Dỡ hàng'; }
 else { r.coHang = 'Không'; r.mucDich = 'Xếp hàng'; delete r.tenHang; }
@@ -1046,10 +1082,13 @@ const tuTrong2 = new RegExp('(?:^|\\s)t[ừu]\\s+' + VT_CP_CHAT + '(?![\\p{L}])'
 const tuTrong = tuTrong2 || new RegExp('(?:^|\\s)t[ừu]\\s+' + VT_CP + '[^\\n]*?\\s(?:ra|sang|v[ềe]|đến|qua|c[ậa]p)\\s', 'i').test(t) ||
 (!tuRa && new RegExp('(?:^|\\s)t[ừu]\\s+' + VT_CHUNG + '[^\\n]*?\\s(?:ra|sang|qua|c[ậa]p)\\s', 'i').test(t));
 const denM = /(?:^|\s)t[ừu]\s/i.test(t) ? null : new RegExp('(?:^|[\\s,.])(?:xin\\s+)?(?:v[ềe]|ra|sang|đi\\s+v[ềe])\\s+(?:khu\\s*neo\\s+|c[ầa]u\\s+|b[ếe]n\\s+)?(' + VT_CP_CHAT + ')(?![\\p{L}\\d])', 'iu').exec(t);
-const denTrong = !!denM && !/ph[ảa]i\s+r[ờo]i|r[ờo]i\s+c[ảa]ng/i.test(t);
-if (mode === 'dd' || (!['moi', 'vao', 'roi', 'vr'].includes(mode) && !r.rutLuong && (denTrong || tuTrong || /(chuy[eể]n\s+(t[ừu]|sang|ra|đi|qua|v[ềe]|neo|v[ịi]\s*tr[íi])|đi[eề]u\s*đ[ộo]ng|di\s*chuy[eể]n|shift(?:ing)?|ra\s+(ngo[àa]i\s+)?n[ée]t)/i.test(t)))) {
+const thanM = /(?:^|\s)t[ừu]\s/i.test(t) ? null : timCauThan(t);
+const denTrong = (!!denM || !!thanM) && !/ph[ảa]i\s+r[ờo]i|r[ờo]i\s+c[ảa]ng/i.test(t);
+const sangTau = /(?:^|[\s,.;])(?:xin\s+|đi\s+)?(?:chuy[eể]n\s+)?(?:sang|qua|l[êe]n)\s+(?:t[àầa]u|tb|t\.b)(?:\s+bi[eể]n)?\s+(?!m[ẹe](?![\p{L}]))\p{L}/iu.test(t) || /(?:^|[\s,.;])(?:xin|chuy[eể]n)\s+c[ậa]p(?:\s*m[ạa]n)?\s+(?:t[àầa]u|tb|t\.b)(?:\s+bi[eể]n)?\s+(?!m[ẹe](?![\p{L}]))\p{L}/iu.test(t) || /(?:^|[\s,.;])(?:xin\s+|chuy[eể]n\s+)ra\s+(?:t[àầa]u|tb)(?:\s+bi[eể]n)?\s+\p{L}/iu.test(t) || /l[ấa]y\s+h[àa]ng\s+(?:t[ạa]i\s+|ở\s+)?(?:t[àầa]u|tb)(?:\s+bi[eể]n)?\s+\p{L}/iu.test(t);
+if (mode === 'dd' || (!['moi', 'vao', 'roi', 'vr'].includes(mode) && (!r.rutLuong || thanM) && (denTrong || tuTrong || sangTau || /(chuy[eể]n\s+(t[ừu]|sang|ra|đi|qua|v[ềe]|neo|v[ịi]\s*tr[íi])|đi[eề]u\s*đ[ộo]ng|di\s*chuy[eể]n|shift(?:ing)?|ra\s+(ngo[àa]i\s+)?n[ée]t)/i.test(t)))) {
 r.dieuDong = 'Có';
 r.loai = 'Điều động';
+if (thanM) delete r.rutLuong;
 const tb = dsTauMe(t);
 const tuM = t.match(/(?:(?:chuy[eể]n|đi[eề]u\s*đ[ộo]ng)\s+)?t[ừu]\s+/i);
 const cu = tuM ? tb.find((x) => x.i >= tuM.index && x.i <= tuM.index + tuM[0].length + 2) : null;
@@ -1057,12 +1096,19 @@ if (cu) r.capManCu = cu.ten.toUpperCase();
 else { m = t.match(/(?:(?:chuy[eể]n|đi[eề]u\s*đ[ộo]ng)\s+)?t[ừu]\s+([^\n]+?)(?=\s+(?:sang|ra|v[ềe]|đến|qua)\s|$)/i); if (m) r.tuViTri = m[1].trim(); }
 const moi = tb.filter((x) => x !== cu && (!cu || norm(x.ten).replace(/\W/g, '') !== norm(cu.ten).replace(/\W/g, '')));
 if (moi.length) r.capMan = moi[0].ten.toUpperCase(); else delete r.capMan;
+if (!r.capMan && !cu && !denTrong) { const x = tauSauSang(t); if (x) r.capMan = x; }
 { const tn = timTan(t); if (tn) r.soTan = fixNumber(tn); }
 m = t.match(/h[àa]ng\s+([^\n,;]+?)(?=\s+(?:tàu|tầu|tb|từ|của|cho|cập|mạn|chuyển)(?:\s|$)|\s*[,;\n]|$)/i);
 if (m && !/^(kh[ôo]ng|ko|r[ỗo]ng)/i.test(m[1])) r.tenHang = m[1].trim().toUpperCase();
 delete r.tu; delete r.ve; delete r.ghiChu; delete r.mucDich; delete r.coHang;
 r.thoiGian = gioRutLuong();
-if (denTrong && denM && !cu && !r.tuViTri) {
+if (thanM && !cu && !r.tuViTri) {
+r.denViTri = thanM.khu; if (thanM.vt) r.denVT = thanM.vt; if (thanM.canh) r.canhBao = thanM.canh;
+if (tb.length) r.capManCu = tb[0].ten.toUpperCase().replace(/[\s\-–.]+$/, '');
+delete r.capMan; r.mucDichDD = r.soTan ? 'Dỡ hàng' : 'Xếp hàng';
+const ht = t.match(/(?<![\p{L}\d])ht\s*[:=]?\s*(\d[\d.,]*)(?![\d.,]*\s*(?:h\b|giờ))/iu);
+if (ht && !r.soTan) { r.soTan = fixNumber(ht[1]); r.tenHang = 'THAN'; r.mucDichDD = 'Dỡ hàng'; }
+} else if (denTrong && denM && !cu && !r.tuViTri) {
 r.denViTri = denM[1].replace(/[\s.,;:]+$/, '').replace(/^c[ặậa]p\s*ti[êe]n$/i, 'Cặp Tiên').replace(/^(?:con\s*)?ong$/i, 'Con Ong');
 if (tb.length) r.capManCu = tb[0].ten.toUpperCase().replace(/[\s\-–.]+$/, '');
 delete r.capMan; r.mucDichDD = 'Chờ kế hoạch';
@@ -1204,6 +1250,24 @@ await sleep(60);
 mark(e, '#f5c400');
 return 'đã điền';
 }
+function tuongDong(a, b) {
+a = norm(a).replace(/[^a-z0-9]/g, ''); b = norm(b).replace(/[^a-z0-9]/g, '');
+if (!a || !b) return 0;
+let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+for (let i = 1; i <= a.length; i++) {
+const cur = [i];
+for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+prev = cur;
+}
+return 1 - prev[b.length] / Math.max(a.length, b.length);
+}
+function chonGanDung(opts, query, nguong) {
+if (String(query).replace(/\s/g, '').length < 5) return null;
+const xs = opts.map((o) => ({ o, r: tuongDong(o.textContent, query) })).sort((x, y) => y.r - x.r);
+if (!xs.length || xs[0].r < (nguong || 0.8)) return null;
+if (xs[1] && xs[1].r > xs[0].r - 0.05) return null;
+return xs[0].o;
+}
 async function setSelect(e, query, { allowDup = true, onlyIfEmpty = false, khongKiem = false } = {}) {
 if (!e) return 'không thấy ô';
 const cont = rsContainer(e);
@@ -1213,9 +1277,10 @@ if (norm(cur) === norm(query)) { mark(e, '#f5c400'); return 'đã đúng sẵn';
 const pre = e.id.replace(/-input$/, '') + '-option-';
 const q = norm(query), qHoa = String(query).trim().toUpperCase();
 const giaTri = () => ((rsContainer(e).querySelector('[class*="singleValue"]') || {}).textContent || '').trim();
-let opts = [], tenChon = '';
+let opts = [], tenChon = '', ganDung = false;
+const tuGo = String(query).split(/\s+/).filter((w) => w.length >= 3).sort((a, b) => b.length - a.length);
 for (let lan = 0; lan < 3; lan++) {
-e.focus(); setVal(e, query);
+e.focus(); setVal(e, lan === 0 || tuGo.length < 2 ? query : (tuGo[lan - 1] || query));
 let sig = '', yen = 0;
 for (let i = 0; i < 60 && yen < 3; i++) {
 await sleep(80);
@@ -1233,9 +1298,10 @@ const inc = opts.filter((o) => norm(o.textContent).includes(q));
 const starts = inc.filter((o) => norm(o.textContent).startsWith(q)).sort((a, b) => a.textContent.length - b.textContent.length);
 if (inc.length === 1) pick = inc[0];
 else if (starts.length) pick = starts[0];
-else if (!inc.length && opts.length === 1) pick = opts[0];
+else if (!inc.length && opts.length === 1 && tuongDong(opts[0].textContent, query) >= 0.6) pick = opts[0];
+if (!pick) { const g = chonGanDung(opts, query); if (g) { pick = g; ganDung = true; } }
 }
-if (!pick) break;
+if (!pick) { if (tuGo.length >= 2 && lan < 2 && tuGo[lan]) continue; break; }
 tenChon = pick.textContent.trim();
 const menuMo = () => !!document.querySelector('[id^="' + pre + '"]');
 pick.click(); await sleep(300);
@@ -1243,11 +1309,12 @@ if (menuMo() && norm(giaTri()) !== norm(tenChon)) {
 const p2 = document.getElementById(pick.id);
 if (p2) { ['mouseover', 'mousemove', 'mousedown', 'mouseup', 'click'].forEach((t) => p2.dispatchEvent(new MouseEvent(t, { bubbles: true, cancelable: true, button: 0 }))); await sleep(300); }
 }
-if (norm(giaTri()) === norm(tenChon)) { mark(e, '#f5c400'); return 'đã chọn: ' + tenChon; }
+const ghiGan = ganDung ? ' ⚠️ gần giống (tin ghi "' + query + '") – KIỂM TRA' : '';
+if (norm(giaTri()) === norm(tenChon)) { mark(e, ganDung ? '#ff9800' : '#f5c400'); return 'đã chọn: ' + tenChon + ghiGan; }
 if (!menuMo()) {
-if (khongKiem) { mark(e, '#f5c400'); return 'đã chọn: ' + tenChon; }
+if (khongKiem) { mark(e, ganDung ? '#ff9800' : '#f5c400'); return 'đã chọn: ' + tenChon + ghiGan; }
 const gt = await waitFor(() => giaTri() || null, 700, 70);
-if (gt && norm(gt) === norm(tenChon)) { mark(e, '#f5c400'); return 'đã chọn: ' + tenChon; }
+if (gt && norm(gt) === norm(tenChon)) { mark(e, ganDung ? '#ff9800' : '#f5c400'); return 'đã chọn: ' + tenChon + ghiGan; }
 if (gt) { mark(e, '#e53935'); return '⚠️ đã chọn "' + tenChon + '" nhưng ô đang hiện "' + gt + '" – KIỂM TRA'; }
 }
 await sleep(300);
@@ -1393,7 +1460,7 @@ const TA = (k) => panel.querySelector('#cvhh-t-' + k);
 function buildPanel() {
 panel = document.createElement('div');
 panel.id = 'cvhh-panel';
-panel.innerHTML = `<div class="hd"><span class="t">CVHH Nhập liệu</span><span class="v">v2.55.1</span><span class="out" id="cvhh-thoat" title="Thoát tài khoản" style="display:none">Thoát</span><span class="x" id="cvhh-close" title="Đóng">✕</span></div>
+panel.innerHTML = `<div class="hd"><span class="t">CVHH Nhập liệu</span><span class="v">v2.56.1</span><span class="out" id="cvhh-thoat" title="Thoát tài khoản" style="display:none">Thoát</span><span class="x" id="cvhh-close" title="Đóng">✕</span></div>
 <div id="cvhh-lock" style="display:none">
 <div class="lk-t">🔒 Đăng nhập CVHH Nhập liệu</div>
 <div class="lk-m" id="cvhh-lock-msg"></div>
@@ -2359,6 +2426,7 @@ if (!o) return { err: 'Không nhận được vị trí tàu (quá 3 phút). B�
 const q = k(ten);
 let hit = o.ships.filter((s) => k(s.ten) === q);
 if (!hit.length) hit = o.ships.filter((s) => k(s.ten).startsWith(q) || q.startsWith(k(s.ten)));
+if (!hit.length) { const xs = o.ships.map((s2) => ({ s2, r: tuongDong(s2.ten, ten) })).sort((a, b) => b.r - a.r); if (xs.length && xs[0].r >= 0.8 && !(xs[1] && xs[1].r > xs[0].r - 0.05)) hit = [xs[0].s2]; }
 if (hit.length !== 1) return { err: (hit.length ? 'Có ' + hit.length + ' tàu trùng tên "' + ten + '"' : 'Không thấy tàu "' + ten + '" trên trang Vị trí tàu') + ' – chọn Đến cầu / Vị trí đến bằng tay.' };
 return hit[0];
 }
@@ -2518,9 +2586,10 @@ await run('Đến cầu', () => setSelect(field(rt, 'Đến cầu', 'select'), v
 await run('Vị trí đến', () => setSelect(field(rt, 'Vị trí đến', 'select'), vt.vt));
 } else { mark(field(rt, 'Đến cầu', 'select'), '#e53935'); mark(field(rt, 'Vị trí đến', 'select'), '#e53935'); }
 const mdH = d.capMan ? mdTheoHang(src ? src.hang : vao.hang, d.soTan) : '';
-const md = mdH || (src && src.md) || vao.md;
+const md = (vt.den && d.mucDichDD) || mdH || (src && src.md) || vao.md;
 if (md && norm(gv(rt, 'Mục đích', 'select')) !== norm(md)) await run('Mục đích', () => setSelect(field(rt, 'Mục đích', 'select'), md));
-if (d.capMan) {
+if (vt.den) { await run('Bỏ tích Cập mạn (không cập mạn tàu nào)', () => setCheck(field(rt, 'Cập mạn', 'checkbox', 'last'), false)); rt = root(); }
+else if (d.capMan) {
 await run('Cập mạn (tích)', () => setCheck(field(rt, 'Cập mạn', 'checkbox', 'last'), true)); rt = root();
 await run('Cập mạn', () => setSelect(field(rt, 'Cập mạn', 'select', 'last'), d.capMan));
 }
@@ -2559,7 +2628,8 @@ const dkForm = gv(rt, 'Số ĐKHC', 'text');
 if (d.soDK && norm(dkForm).replace(/[^a-z0-9]/g, '') !== norm(d.soDK).replace(/[^a-z0-9]/g, '')) return log(['⛔ Form đang mở là ' + dkForm + ', không phải ' + d.soDK + '.']);
 try { L.push(...doiChieuCSDL(rt, d)); } catch (e) { }
 const denTP = d.denViTri || '';
-let vtP = denTP ? Promise.resolve({ ten: denTP, khu: denTP, vt: '', src: 'tin nhắn', den: true }) : (d.capMan ? layViTri(d.capMan) : null);
+let vtP = denTP ? Promise.resolve({ ten: denTP, khu: denTP, vt: d.denVT || '', src: 'tin nhắn', den: true }) : (d.capMan ? layViTri(d.capMan) : null);
+if (d.canhBao) L.push('⚠️ ' + d.canhBao);
 let NGUYEN = false, dsVao = [], tongVao = 0;
 {
 const t0 = tabButtons(rt)[0];
@@ -2800,8 +2870,8 @@ if (KIEU === 'dd' && nguyenDoan(TA('dd').value).theoTin) return log(['⛔ Tin nh
 if (tabButtons(rt).some((b) => /^cấp phép rời$/i.test(b.textContent.trim()))) return log(['⚠️ Tàu đã có CẤP PHÉP RỜI – không tách điều động nữa.']);
 if (KIEU === 'dd') {
 const dd0 = getData();
-if (dd0 && dd0.capMan) {
-const vtP0 = layViTri(dd0.capMan);
+if (dd0 && (dd0.capMan || dd0.denViTri)) {
+const vtP0 = dd0.denViTri ? Promise.resolve({ ten: dd0.denViTri, khu: dd0.denViTri, vt: dd0.denVT || '', src: 'tin nhắn', den: true }) : layViTri(dd0.capMan);
 return doDieuDongDoan(dd0, vtP0);
 }
 }
